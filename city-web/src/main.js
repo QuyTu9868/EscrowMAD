@@ -69,7 +69,7 @@ function play() { // Bấm Chơi ở màn hình chính
   if (!loaded) { tutor.start(); return; } // Lần đầu chơi thì chạy hướng dẫn
   const at = save.cities[save.currentCity].savedAt || save.savedAt, away = at ? (Date.now() - at) / 1000 : 0, got = applyOffline(city, away); // Tính thời gian vắng mặt và phần vàng sinh ra trong lúc đó
   const msgs = []; if (city.refunded) msgs.push(city.refunded + ' công trình cũ không còn vừa chỗ (cỡ mới hoặc đè cao tốc) đã được hoàn đủ vàng'); // Báo công trình bị hoàn tiền khi đổi luật
-  if (got > 0) msgs.push('Bạn vắng ' + Math.round(away / 60) + ' phút, các công trình đã sinh ' + short(got) + ' vàng. Chạm vào nhà để nhận'); // Báo vàng sinh lúc offline
+  if (got > 0) msgs.push('Bạn vắng ' + Math.round(away / 60) + ' phút, các công trình đã sinh ' + short(got) + ' vàng. Chạm vào nhà để nhận' + (city.offlinePaid ? ' (đã trừ ' + short(city.offlinePaid) + ' vàng phí duy trì)' : '')); // Báo vàng sinh lúc offline và phí đã trừ
   if (msgs.length) ui.say(msgs.join('. '), 7000); ui.updateHud(city); // Hiện thông báo và số liệu mới
 } // Hết bấm Chơi
 ui.showTitle(!!loaded, play); // Hiện màn hình chính trước khi chơi
@@ -205,12 +205,14 @@ let shake = 0; // Thời gian còn rung màn hình (động đất)
 function handleEvent(ev) { // Xử lý sự kiện từ luật chơi
   if (ev.type === 'levelUp') { // Lên cấp
     const unlocked = BUILDINGS.filter((d) => d.unlockLevel === ev.level).map((d) => d.name).join(', '); // Tên công trình vừa mở khoá
-    effects.screen('levelUp'); agents.react('cheer'); sound.play('levelUp'); updateMenuText(); ui.say('Lên cấp ' + ev.level + '!' + (unlocked ? ' Mở khoá: ' + unlocked : ''), 4000); ui.renderToolbar(city, tool); // Báo và vẽ lại nút
+    effects.screen('levelUp'); agents.react('cheer'); sound.play('levelUp'); updateMenuText(); const svc = BUILDINGS.filter((d) => d.unlockLevel === ev.level && d.serves).map((d) => d.name); ui.say('Lên cấp ' + ev.level + '!' + (unlocked ? ' Mở khoá: ' + unlocked : '') + (svc.length ? '. Từ giờ dân đòi có ' + svc.join(', ') + ' ở gần' : ''), 5000); ui.renderToolbar(city, tool); // Báo và vẽ lại nút
   } else if (ev.type === 'mission') { effects.screen('questComplete'); agents.react('cheer'); sound.play('mission'); ui.say('Xong nhiệm vụ: ' + ev.mission.text + '. Thưởng ' + short(ev.mission.reward) + ' vàng!', 3500); } // Xong nhiệm vụ: hiệu ứng và thông báo
   else if (ev.type === 'fire') { sound.play('fire'); stopFire(ev.building); fireFx.set(ev.building.id, effects.spawn('fire', world.topOf(ev.building), { scale: Math.min(ev.building.def.size, 2) })); ui.say((ev.spread ? 'Lửa lan sang ' : 'CHÁY! ') + ev.building.def.name + '. Chạm vào để dập (' + DISASTER.extinguishCost + ' vàng)', 4500); } // Bắt đầu cháy
   else if (ev.type === 'fireOut') { sound.play('splash'); stopFire(ev.building); effects.spawn('splash', groundOf(ev.building)); ui.say('Trạm cứu hoả đã dập lửa ' + ev.building.def.name); } // Trạm cứu hoả dập xong
   else if (ev.type === 'burned') { const p = groundOf(ev.building); stopFire(ev.building); world.removeBuilding(ev.building); effects.setBadge(ev.building.id, null); effects.spawn('burnDown', p); ui.say(ev.building.def.name + ' đã cháy sập!', 3500); } // Nhà cháy sập
-  else if (ev.type === 'storm') { ui.say('BÃO! Điện và sản lượng vàng giảm trong ' + DISASTER.stormTime + ' giây', 4000); } // Bão tới
+  else if (ev.type === 'storm') { ui.say('BÃO! Điện và sản lượng vàng giảm trong ' + Math.round(ev.time) + ' giây', 4000); } // Bão tới
+  else if (ev.type === 'broke') { ui.say('HẾT VÀNG trả phí duy trì! Nhà máy điện và dịch vụ ngừng. Thu vàng ở các kho hoặc bán bớt công trình', 6000); } // Hết vàng trả phí
+  else if (ev.type === 'unbroke') { ui.say('Đã có vàng trả phí, thành phố chạy lại bình thường'); } // Có vàng lại
   else if (ev.type === 'stormEnd') { ui.say('Bão đã tan'); } // Bão tan
   else if (ev.type === 'thief') { sound.play('thief'); ui.say('CÓ TRỘM! Kẻ đồ đen đang chạy trên đường. Chạm vào hắn trong ' + THIEF.escapeTime + ' giây để bắt', 5000); } // Trộm xuất hiện
   else if (ev.type === 'thiefEscaped') { effects.setBadge('thief', null); sound.play('error'); ui.say('Trộm đã thoát' + (ev.lost ? ', mất ' + short(ev.lost) + ' vàng' : ''), 3500); } // Trộm thoát

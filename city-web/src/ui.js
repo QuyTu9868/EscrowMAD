@@ -1,6 +1,6 @@
 // Giao diện trên màn hình kiểu "Đồ chơi": hàng tài nguyên, thẻ nhiệm vụ, cột công cụ, ngăn xây dựng, thông báo, hộp hỏi, màn hình chính
-import { BUILDINGS, ROAD_COST, CATEGORIES, UPGRADE } from './data/buildings.js'; // Danh sách công trình, giá đường, các nhóm, cấp tối đa
-import { energyFactor, nextLevelPop, currentMission, missionProgress, totalRate, rateOf, capOf, hasRoad, needsRoad, maxPeople, energyOf, canUpgrade, upgradeCost, sellValue, ensureDaily } from './state.js'; // Hệ số điện, cấp, nhiệm vụ, sản lượng, nâng cấp, bán
+import { BUILDINGS, ROAD_COST, CATEGORIES, UPGRADE, SERVICES } from './data/buildings.js'; // Danh sách công trình, giá đường, các nhóm, cấp tối đa, tên dịch vụ
+import { energyFactor, nextLevelPop, currentMission, missionProgress, totalRate, rateOf, capOf, hasRoad, needsRoad, maxPeople, energyOf, canUpgrade, totalUpkeep, upkeepOf, cityHappiness, missingOf, needsOf, upgradeCost, sellValue, ensureDaily } from './state.js'; // Hệ số điện, cấp, nhiệm vụ, sản lượng, nâng cấp, bán
 import { TITLE_FEATS, TASK_PIC } from './data/title.js'; // Điểm nổi bật màn hình chính, hình cho từng loại nhiệm vụ
 import { icon } from './icons.js'; // Biểu tượng (ảnh 3D hoặc emoji)
 import { makeThumbs, thumbOf } from './thumbs.js'; // Ảnh 3D thu nhỏ của công trình
@@ -38,13 +38,15 @@ export function createUI(handlers) { // Tạo giao diện, handlers là các hà
 
   const htmlCache = new Map(); // Nội dung lần trước của từng phần tử (giống thì khỏi vẽ lại cho nhẹ máy)
   function setHtml(id, html) { if (htmlCache.get(id) !== html) { htmlCache.set(id, html); $(id).innerHTML = html; } } // Chỉ đổi khi nội dung khác
-  const HUD_TIPS = { 'hud-pop': (c) => 'Dân: ' + c.population + '. Đủ dân thì thành phố lên cấp', 'hud-money': (c) => 'Vàng: ' + Math.floor(c.money) + '. Mỗi giờ các công trình sinh thêm ' + totalRate(c), 'hud-energy': (c) => 'Điện tạo ra ' + c.energyMade + ', đang dùng ' + c.energyUsed + '. Thiếu điện thì sản lượng vàng giảm', 'hud-level': (c) => 'Cấp ' + c.level + '. ' + (nextLevelPop(c) ? 'Cần ' + nextLevelPop(c) + ' dân để lên cấp (đang có ' + c.population + ')' : 'Đã đạt cấp tối đa') }; // Lời giải thích (kèm số đầy đủ) khi chạm vào ô
+  const HUD_TIPS = { 'hud-pop': (c) => 'Dân: ' + c.population + '. Đủ dân thì thành phố lên cấp', 'hud-money': (c) => 'Vàng: ' + Math.floor(c.money) + '. Mỗi giờ sinh thêm ' + totalRate(c) + ', trả phí duy trì ' + totalUpkeep(c) + (c.broke ? '. HẾT VÀNG: nhà máy điện và dịch vụ ngừng chạy!' : ''), 'hud-energy': (c) => 'Điện tạo ra ' + c.energyMade + ', đang dùng ' + c.energyUsed + '. Thiếu điện thì sản lượng vàng giảm', 'hud-happy': (c) => 'Dân hài lòng ' + Math.round(cityHappiness(c) * 100) + '%. Nhà thiếu trạm cứu hoả, công an, trường, bệnh viện ở gần thì dân bỏ đi bớt và không nâng cấp được', 'hud-level': (c) => 'Cấp ' + c.level + '. ' + (nextLevelPop(c) ? 'Cần ' + nextLevelPop(c) + ' dân để lên cấp (đang có ' + c.population + ')' : 'Đã đạt cấp tối đa') }; // Lời giải thích (kèm số đầy đủ) khi chạm vào ô
   for (const [id, tip] of Object.entries(HUD_TIPS)) $(id).addEventListener('click', () => lastCity && say(tip(lastCity), 3500)); // Chạm ô thì hiện giải thích
   function updateHud(city) { // Cập nhật hàng trên và thẻ nhiệm vụ
     lastCity = city; const next = nextLevelPop(city); // Nhớ thành phố, số dân cần cho cấp sau
     setHtml('lvl-num', String(city.level)); setHtml('city-name', city.name); $('lvl-bar').style.width = (next ? Math.min(100, city.population / next * 100) : 100) + '%'; // Số cấp, tên, thanh tiến độ lên cấp
     setHtml('hud-pop', icon('pop') + short(city.population)); // Số dân
-    setHtml('hud-money', icon('gold') + short(city.money) + '<small>+' + short(totalRate(city)) + '/h</small>'); // Vàng đang có và vàng sinh ra mỗi giờ
+    setHtml('hud-money', icon('gold') + short(city.money) + '<small>+' + short(totalRate(city)) + ' <span class="neg">-' + short(totalUpkeep(city)) + '</span>/h</small>'); // Vàng đang có, vàng sinh ra và phí phải trả mỗi giờ
+    $('hud-money').classList.toggle('warn', !!city.broke); // Hết vàng trả phí thì tô đỏ
+    const hp = Math.round(cityHappiness(city) * 100); setHtml('hud-happy', icon('happy') + hp + '%'); $('hud-happy').classList.toggle('warn', hp < 70); // Mức hài lòng, dưới 70% thì tô đỏ
     const f = Math.round(energyFactor(city) * 100); setHtml('hud-energy', icon('energy') + short(city.energyMade) + '/' + short(city.energyUsed) + (f < 100 ? '<small>' + f + '%</small>' : '')); // Điện tạo ra / điện dùng, thiếu thì ghi % sản lượng
     $('hud-energy').classList.toggle('warn', city.energyUsed > city.energyMade); // Thiếu điện thì tô đỏ
     const m = currentMission(city); // Nhiệm vụ hiện tại
@@ -95,6 +97,9 @@ export function createUI(handlers) { // Tạo giao diện, handlers là các hà
     infoB = b; $('info').hidden = !b; if (!b) return; // Ghi nhớ, ẩn hiện bảng
     const d = b.def, lines = ['<b>' + d.name + '</b> ' + d.size + 'x' + d.size + (canUpgrade(b) ? ' · Lv' + b.lv + '/' + UPGRADE.maxLv : '')]; // Dòng đầu: tên, cỡ, Lv
     if (d.residents) lines.push(icon('pop') + ' ' + b.people + '/' + maxPeople(city, b)); // Nhà ở: số dân
+    if (d.residents && needsOf(city, b).length) { const miss = missingOf(city, b); lines.push(icon('happy') + ' ' + (miss.length ? '<span class="warn">Thiếu: ' + miss.map((s) => SERVICES[s]).join(', ') + '</span>' : 'Đủ dịch vụ')); } // Nhà ở: dịch vụ còn thiếu
+    if (upkeepOf(d)) lines.push('Phí duy trì: ' + short(upkeepOf(d)) + '/giờ'); // Công trình phải trả phí
+    if (d.serves) lines.push('Phục vụ nhà trong ' + d.serveRadius + ' ô'); // Công trình dịch vụ: tầm phục vụ
     if (d.gold) { // Công trình sinh vàng
       const r = rateOf(city, b), cap = capOf(b), left = r > 0 ? Math.ceil((cap - b.stored) / r * 60) : 0; // Sản lượng, sức chứa, số phút nữa đầy
       lines.push(icon('gold') + ' ' + short(r) + '/giờ', 'Kho: ' + short(b.stored) + '/' + short(cap) + (b.stored >= cap ? ' (ĐẦY, chạm để nhận)' : r > 0 ? ' (đầy sau ' + left + ' phút)' : '')); // Sản lượng và kho

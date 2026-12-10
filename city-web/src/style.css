@@ -24,6 +24,7 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .pill { display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 12px 0 22px; position: relative; background: linear-gradient(#fff, #e9ecef); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 3px 0 var(--ink); font-weight: 800; font-size: 17px; white-space: nowrap; cursor: pointer; margin-left: 12px; } /* Ô tài nguyên trắng bo tròn, chừa chỗ trái cho biểu tượng */
 .pill .ico { position: absolute; left: -16px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; filter: drop-shadow(0 2px 0 var(--ink)); } /* Biểu tượng to thò ra mép trái ô */
 .pill small { font-size: 12px; opacity: 0.75; margin-left: 2px; } /* Số phụ nhỏ (vàng mỗi giờ, phần trăm điện) */
+.pill small .neg { color: #c92a2a; } /* Phí duy trì mỗi giờ màu đỏ */
 .pill.warn { background: linear-gradient(#ffe3e3, #ffa8a8); color: #a4161a; } /* Thiếu điện thì ô đỏ */
 .corner { display: flex; gap: 8px; } /* Nút tròn góc phải */
 .rb { width: 44px; height: 44px; display: grid; place-items: center; position: relative; padding: 0; background: linear-gradient(#74c0fc, #1c7ed6); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); } /* Nút vuông bo xanh dương */

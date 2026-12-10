@@ -9,4 +9,4 @@ export const TITLE_FEATS = [ // Các điểm nổi bật hiện trên màn hình
   ['daily', 'Hằng ngày', false], // Nhiệm vụ mới mỗi ngày
   ['city', 'Thành phố 2', false], // Mở thành phố thứ hai
 ]; // Hết danh sách
-export const TASK_PIC = { roads: 'road', roadCount: 'road', collect: 'gold', collectSum: 'gold', collectTaps: 'gold', money: 'gold', level: 'level', plots: 'land', pop: 'pop', thieves: 'thief', upgrade: 'upgrade', upgradeCount: 'upgrade', buildCount: 'build' }; // Loại nhiệm vụ -> biểu tượng (nhiệm vụ xây 1 loại nhà thì dùng ảnh 3D nhà đó)
+export const TASK_PIC = { roads: 'road', roadCount: 'road', collect: 'gold', collectSum: 'gold', collectTaps: 'gold', money: 'gold', level: 'level', plots: 'land', pop: 'pop', thieves: 'thief', upgrade: 'upgrade', upgradeCount: 'upgrade', buildCount: 'build', happy: 'happy' }; // Loại nhiệm vụ -> biểu tượng (nhiệm vụ xây 1 loại nhà thì dùng ảnh 3D nhà đó)

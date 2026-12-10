@@ -89,6 +89,7 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - CP29: vẽ lại riêng từng nhà ở và công trình kinh doanh (13 mẫu mới + quán cà phê): ban công, garage, xe đậu, hồ bơi, mái nhiều kiểu, giữ nguyên cỡ ô.
 - CP30: xe nhà dân (Nhà xanh, Nhà cam, Nhà đỏ, Biệt thự) thỉnh thoảng lùi khỏi garage ra đường, chạy đi 20-45 giây rồi về đậu lại. Lúc xe đi, chỗ đậu trống.
 - CP33: thêm Khách sạn 3x3 (cấp 5, bãi đỗ 3 chỗ), xe nhà ở to bằng xe ngoài đường.
+- CP34: game khó hơn. Công trình điện và công cộng, đường tốn phí duy trì mỗi giờ (hết vàng thì điện và dịch vụ ngừng). Nhà ở cần trạm cứu hoả, công an, trường, bệnh viện ở gần, thiếu thì dân bỏ đi bớt và không nâng cấp được. Thảm hoạ dày và mạnh hơn theo cấp. Thêm cấp 8-12 với Căn hộ cao cấp, Ngân hàng, Nhà máy điện khí, Đại học, Tháp biểu tượng, nhiệm vụ lên 50.
 - CP32: bãi đậu xe chung cư 3 chỗ, cao ốc 4 chỗ (từng xe lùi ra đường, chạy đi rồi về). Hiệu ứng hạt vẽ bằng Blender thay pixelfx. Cách vẽ lại hiệu ứng: `<python có bpy> blender/fx.py [tên]` (ra các khung ảnh trong `blender/fx_frames/`), rồi `python3 blender/fx_pack.py` (cần Pillow) để ghép thành ảnh WebP lưới trong `src/fx/` kèm `fx.json`.
 - CP31: toàn bộ model vẽ lại bằng Blender (cạnh vát, bóng khuất nướng sẵn vào ảnh màu), xe nhỏ lại 30%, rừng 4 loại cây, đá, lau sậy, lá sen dọc sông và hồ, mây và khói tròn mềm. Cách làm lại model:
   1. Cài Blender dạng thư viện Python: `pip install bpy==5.3.1` (cần Python 3.13).

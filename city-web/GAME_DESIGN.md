@@ -23,8 +23,8 @@
 - Người và xe chỉ trang trí, phản ứng theo sự kiện (cháy, bão, động đất, ăn mừng).
 - Người dân đi loanh quanh: 4-5 model.
 - Save chừa sẵn lớp `cities` để sau thêm thành phố thứ hai.
-- Số loại nhà: chơi tới đâu thêm tới đó. Hiện có 28 công trình chia 4 nhóm (Nhà ở, Kinh doanh, Điện, Công cộng), 7 cấp (xem `src/data/buildings.js`).
-- Nhiệm vụ: chuỗi 38 nhiệm vụ nối tiếp, có thưởng vàng (quyết 12/2026).
+- Số loại nhà: chơi tới đâu thêm tới đó. Hiện có 34 công trình chia 4 nhóm (Nhà ở, Kinh doanh, Điện, Công cộng), 7 cấp (xem `src/data/buildings.js`).
+- Nhiệm vụ: chuỗi 50 nhiệm vụ nối tiếp, có thưởng vàng (quyết 12/2026).
 - Hiệu ứng: CP16 dùng thư viện pixelfx (pixel art); từ CP32 thay bằng hiệu ứng vẽ bằng Blender cho hợp với model (xem dòng Blender bên dưới).
 - Thảm hoạ (quyết 12/2026, người làm yêu cầu): cháy nhà, bão, động đất. Từ cấp 2, 3 tới 6 phút 1 lần, có nút Bật/Tắt. Trạm cứu hoả tự dập lửa trong bán kính 10 ô.
 - Đóng gói app Android: dùng Capacitor, build trên PC (cách B, quyết 12/2026).
@@ -36,6 +36,7 @@
 - Giao diện: biểu tượng vật thể thành phố (tab, đường, đất, thành phố 2) là ảnh 3D chụp từ model gốc bằng three.js, biểu tượng khác dùng Fluent Emoji Flat (Microsoft, MIT), nút công trình là ảnh 3D thu nhỏ, chỉ giữ số (tên hiện khi chạm) (quyết 12/2026, đổi từ pixel tự vẽ vì nhìn chưa đẹp).
 - Giao diện kiểu "Đồ chơi" (quyết 12/2026, người làm chọn mẫu 1 trong 3): viền đen dày, bóng đổ đặc, màu tươi, font Baloo 2 (OFL). Số từ 1.000 ghi K, từ 1.000.000 ghi M, cho vàng, dân, điện. Có màn hình chính (nền bản đồ thật bay vòng, ít chữ, nhiều hình) và bảng Cài đặt: FPS 60/30, Đồ hoạ Cao/Trung/Thấp (độ nét 3/2/1 lần), Khử răng cưa, Âm thanh, Hiện FPS.
 - Model công trình (quyết 12/2026, người làm yêu cầu): mỗi nhà ở và công trình kinh doanh có mẫu riêng giống ngoài đời (ban công, garage, xe hơi, hồ bơi, nhà ống Việt Nam có bồn nước inox...), chỉ giữ cỡ ô, kiểu dáng và màu khác hết. Vẫn style low-poly dựng bằng khối.
+- Độ khó mức Vừa (quyết 12/2026, người làm chọn cả 4 cách): (1) phí duy trì mỗi giờ cho công trình điện, công cộng và đường, trừ cả lúc vắng tối đa 2 giờ, hết vàng thì điện và dịch vụ ngừng, không có nợ; (2) nhà ở đòi dịch vụ theo cỡ nhà (1x1: cứu hoả, công an; 2x2 thêm trường; 3x3 trở lên thêm bệnh viện), chỉ đòi dịch vụ đã mở khoá, thiếu thì sức chứa còn 50-100% và không nâng cấp được, thanh Hài lòng % trên màn hình; (3) thảm hoạ dày hơn 12% mỗi cấp trên cấp 2, cháy dễ lan hơn, động đất phá nhiều đường hơn, bão lâu hơn, nhà ngoài vùng cứu hoả dễ cháy hơn; nhà máy điện làm bớt dân nhà gần; (4) 12 cấp, lên chậm dần, 5 công trình mới ở cấp 8-12.
 - Cân bằng: chỉnh theo mô phỏng; nhà cấp cao lời hơn trên mỗi ô, giá đất tăng theo bình phương số mảnh.
 
 ## Hoãn lại (chưa làm ở bản 1)

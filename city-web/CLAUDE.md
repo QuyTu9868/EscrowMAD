@@ -57,6 +57,7 @@ Mỗi checkpoint xong phải: chạy được trên điện thoại, có checkli
 - [ ] CP31 - Thay toàn bộ model bằng Blender (bevel, nướng bóng khuất), xe nhỏ 30%, rừng 4 loại cây, đá, lau sậy, lá sen, mây và khói mềm.
 - [ ] CP32 - Bãi đậu xe chung cư 3 chỗ, cao ốc 4 chỗ (từng xe ra vào riêng). Hiệu ứng hạt vẽ bằng Blender thay pixelfx (lửa, khói, nổ, nước, sét, đất nứt, xu, mưa, lên cấp, xong nhiệm vụ, pháo giấy).
 - [ ] CP33 - Khách sạn 3x3 (tab Kinh doanh, cấp 5, bãi đỗ 3 chỗ). Xe nhà ở to bằng xe ngoài đường.
+- [ ] CP34 - Game khó hơn mức Vừa: phí duy trì, dân đòi dịch vụ (thanh Hài lòng), thảm hoạ mạnh dần theo cấp, nhà máy điện làm bớt dân, cấp 8-12 với 5 công trình mới, 50 nhiệm vụ.
 
 ## File tham chiếu
 - `GAME_DESIGN.md`: các quyết định thiết kế đã chốt, số liệu, style. Mở lại khi phân vân.
