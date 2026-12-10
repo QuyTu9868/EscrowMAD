@@ -157,7 +157,7 @@ export function tick(city, dt) { // Chạy kinh tế theo thời gian, dt là s�
     city.timers.grow -= GROW_EVERY; // Đặt lại đồng hồ
     for (const b of city.buildings.values()) { // Duyệt công trình
       if (!b.def.residents) continue; // Chỉ nhà ở mới có dân
-      const target = hasRoad(city, b) && !city.fires.has(b.id) ? b.def.residents + residentBonus(city, b) : 0; // Có đường và không cháy thì dân muốn ở đầy (cộng thưởng công viên, trường), không thì bỏ đi
+      const target = hasRoad(city, b) && !city.fires.has(b.id) ? Math.max(1, b.def.residents + residentBonus(city, b)) : 0; // Có đường và không cháy thì dân muốn ở đầy (cộng thưởng công viên, trường), không thì bỏ đi
       if (b.people < target) b.people++; else if (b.people > target) b.people--; // Mỗi lần thay đổi 1 người
     } // Hết duyệt
   } // Hết phần dân
@@ -217,6 +217,8 @@ export function missionProgress(city, m) { // Đếm tiến độ của 1 nhiệ
   if (m.type === 'plots') return city.plots.size; // Số mảnh đất
   if (m.type === 'money') return Math.floor(city.money); // Số tiền
   if (m.type === 'firesOut') return city.stats.firesOut; // Số đám cháy đã dập
+  if (m.type === 'income') return Math.max(0, city.lastIncome); // Tiền thu được trong lần gần nhất
+  if (m.type === 'buildings') return city.buildings.size; // Tổng số công trình
   return 0; // Loại lạ thì coi như 0
 } // Hết hàm tiến độ
 

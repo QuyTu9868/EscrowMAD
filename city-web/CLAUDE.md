@@ -38,6 +38,8 @@ Mỗi checkpoint xong phải: chạy được trên điện thoại, có checkli
 - [ ] CP12 - Hệ thống nhiệm vụ: chuỗi nhiệm vụ có thanh tiến độ và thưởng.
 - [ ] CP13 - Thảm hoạ: cháy nhà (lan, dập tay, trạm cứu hoả), bão, động đất. Có nút Bật/Tắt.
 - [ ] CP14 - Đóng gói APK Android bằng Capacitor trên PC, cài vào Poco X7 Pro.
+- [ ] CP15 - 28 công trình chia 4 tab, cấp 6 và 7, 36 nhiệm vụ.
+- [ ] CP16 - Hiệu ứng pixelfx: lửa, khói xây, khói phá, nước dập lửa, nổ khi sập, sét và mưa khi bão, đất nứt, đồng xu, lên cấp, xong nhiệm vụ, pháo giấy.
 
 ## File tham chiếu
 - `GAME_DESIGN.md`: các quyết định thiết kế đã chốt, số liệu, style. Mở lại khi phân vân.

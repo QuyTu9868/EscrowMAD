@@ -17,6 +17,11 @@ button { font: inherit; color: inherit; cursor: pointer; } /* Nút dùng cùng f
 .tool i { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 3px; border-radius: 2px; } /* Vạch màu nhỏ ở đáy nút cho biết màu công trình */
 .tool.active { border-color: #ffd60a; background: #fff8d6; } /* Nút đang chọn có viền vàng */
 .tool.locked { opacity: 0.5; } /* Nút chưa mở khoá thì mờ đi */
+.tab { flex: none; min-height: 52px; border: 0; border-radius: 10px; background: #1f3b2c; color: #fff; padding: 4px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 600; white-space: nowrap; } /* Nút tab nhóm công trình: nền xanh đậm */
+.tab small { font-size: 11px; font-weight: 400; opacity: 0.8; } /* Số công trình đã mở trên tab */
+.tab.on { background: #ffd60a; color: #1f2d24; } /* Tab đang mở màu vàng */
+.sep { flex: none; width: 2px; background: #ffffff55; margin: 4px 2px; } /* Vạch ngăn giữa các phần */
+#fx-overlay { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; pointer-events: none; display: none; } /* Khung hiệu ứng pixel phủ màn hình, phóng to giữ pixel vuông, chạm xuyên qua */
 
 #mission { position: fixed; left: max(8px, env(safe-area-inset-left)); top: 52px; background: #fff8d6f0; border-left: 4px solid #ffd60a; border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; max-width: 60vw; pointer-events: none; } /* Ô nhiệm vụ màu vàng nhạt ở góc trái, dưới thanh tài nguyên */
 #toast { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); background: #1f2d24ee; color: #fff; padding: 8px 14px; border-radius: 10px; max-width: 80vw; text-align: center; opacity: 0; transition: opacity 0.2s; pointer-events: none; } /* Thông báo ở giữa phía trên, mặc định ẩn */

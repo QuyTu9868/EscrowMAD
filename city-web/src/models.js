@@ -118,7 +118,78 @@ function office(d) { // Tháp văn phòng 2x2: toà nhà kính cao có sọc t�
   return parts; // Trả về các khối
 } // Hết tháp văn phòng
 
-const BUILDERS = { house, apartment, shop, power, tree, park, fire, solar, school, villa, office }; // Bảng chọn hàm dựng theo loại công trình
+function cafe(d) { // Quán cà phê 1x1: nhà nhỏ, ô dù và bàn ngoài sân
+  return [box(0.66, 0.42, 0.5, d.wall, 0, 0, -0.15), box(0.72, 0.06, 0.56, d.roof, 0, 0.42, -0.15), box(0.4, 0.24, 0.03, GLASS, -0.08, 0.08, 0.1), box(0.14, 0.3, 0.03, DOOR, 0.22, 0, 0.1), // Thân, mái, cửa kính, cửa
+    box(0.5, 0.1, 0.04, d.roof, 0, 0.47, 0.11), box(0.7, 0.02, 0.32, PAD, 0, 0, 0.3), // Biển hiệu và sân
+    cyl(0.015, 0.015, 0.3, 4, '#495057', 0.2, 0, 0.3), cone(0.18, 0.1, 8, '#e63946', 0.2, 0.3, 0.3), cyl(0.07, 0.07, 0.12, 8, '#f8f9fa', 0.2, 0, 0.3)]; // Cột dù, ô dù đỏ, bàn tròn
+} // Hết quán cà phê
+
+function wind(d) { // Tua bin gió: cột cao, 3 cánh quạt
+  const parts = [cyl(0.2, 0.22, 0.06, 8, '#adb5bd', 0, 0, 0), cyl(0.035, 0.06, 1.6, 8, d.wall, 0, 0.06, 0), box(0.1, 0.1, 0.18, d.wall, 0, 1.62, 0)]; // Chân đế, cột, đầu tua bin
+  for (let i = 0; i < 3; i++) parts.push(paint(new THREE.BoxGeometry(0.05, 0.6, 0.02).translate(0, 0.3, 0).rotateZ(i * Math.PI * 2 / 3).translate(0, 1.67, 0.1), d.roof)); // 3 cánh quạt cách nhau 120 độ
+  return parts; // Trả về các khối
+} // Hết tua bin gió
+
+function police(d) { // Đồn công an 2x2: nhà xanh dương, sọc trắng, đèn xanh đỏ
+  return [box(1.6, 0.65, 1.2, d.wall, 0, 0, -0.2), box(1.66, 0.06, 1.26, d.roof, 0, 0.65, -0.2), box(1.62, 0.07, 1.22, '#ffffff', 0, 0.3, -0.2), // Thân, mái, sọc trắng
+    box(0.3, 0.38, 0.03, '#343a40', 0, 0, 0.41), box(0.9, 0.16, 0.05, d.roof, 0, 0.45, 0.41), // Cửa và biển hiệu
+    box(0.1, 0.08, 0.1, '#e03131', -0.06, 0.71, 0.1), box(0.1, 0.08, 0.1, '#1c7ed6', 0.06, 0.71, 0.1), // Đèn đỏ xanh trên mái
+    box(1.9, 0.02, 0.5, PAD, 0, 0, 0.66), box(0.36, 0.14, 0.2, '#f8f9fa', 0.5, 0.02, 0.66), box(0.24, 0.1, 0.18, '#1c3d8f', 0.5, 0.16, 0.66)]; // Sân và xe công an đậu trước cửa
+} // Hết đồn công an
+
+function water(d) { // Tháp nước: 4 chân, bồn tròn
+  const parts = [cyl(0.32, 0.3, 0.35, 10, d.wall, 0, 0.9, 0), cone(0.34, 0.15, 10, d.roof, 0, 1.25, 0)]; // Bồn nước xanh và nắp nón
+  for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) parts.push(box(0.05, 0.9, 0.05, '#868e96', x, 0, z)); // 4 chân đỡ
+  return parts; // Trả về các khối
+} // Hết tháp nước
+
+function factory(d) { // Nhà máy 3x3: xưởng mái răng cưa, ống khói, bãi hàng
+  const parts = [box(2.8, 0.03, 2.8, '#adb5bd', 0, 0, 0), box(2.2, 0.7, 1.6, d.wall, -0.2, 0, -0.3)]; // Sân bê tông và nhà xưởng
+  for (let i = 0; i < 4; i++) parts.push(paint(new THREE.BoxGeometry(0.55, 0.3, 1.6).rotateZ(0.5).translate(-1.0 + i * 0.55, 0.78, -0.3), d.roof)); // Mái răng cưa 4 khúc
+  parts.push(cyl(0.12, 0.15, 1.6, 8, '#868e96', 1.05, 0, -0.8), cyl(0.125, 0.13, 0.15, 8, '#e03131', 1.05, 1.4, -0.8)); // Ống khói và vạch đỏ
+  parts.push(box(0.7, 0.5, 0.03, '#495057', -0.2, 0, 0.51), box(0.4, 0.3, 0.3, '#e8590c', 0.8, 0, 0.9), box(0.4, 0.3, 0.3, '#1971c2', 0.8, 0.3, 0.9)); // Cửa xưởng và 2 thùng hàng
+  return parts; // Trả về các khối
+} // Hết nhà máy
+
+function pagoda(d) { // Chùa 2x2: nền bậc, 2 tầng mái cong đỏ
+  const roofA = paint(new THREE.ConeGeometry(1.05, 0.35, 4).rotateY(Math.PI / 4).translate(0, 0.72, 0), d.roof), roofB = paint(new THREE.ConeGeometry(0.65, 0.4, 4).rotateY(Math.PI / 4).translate(0, 1.2, 0), d.roof); // Mái dưới to, mái trên nhỏ
+  return [box(1.8, 0.12, 1.8, '#ced4da', 0, 0, 0), box(1.1, 0.42, 1.1, d.wall, 0, 0.12, 0), roofA, box(0.6, 0.3, 0.6, d.wall, 0, 0.85, 0), roofB, // Nền đá, thân dưới, mái dưới, thân trên, mái trên
+    cyl(0.02, 0.02, 0.25, 4, '#fab005', 0, 1.4, 0), box(0.3, 0.3, 0.03, '#a61e4d', 0, 0.12, 0.56), // Chóp vàng và cửa gỗ đỏ
+    cyl(0.06, 0.08, 0.28, 6, '#adb5bd', -0.7, 0.12, 0.7), cyl(0.06, 0.08, 0.28, 6, '#adb5bd', 0.7, 0.12, 0.7)]; // 2 cây đèn đá trước sân
+} // Hết chùa
+
+function hospital(d) { // Bệnh viện 3x3: toà trắng 3 tầng, chữ thập đỏ, sân đỗ xe cứu thương
+  const parts = [box(2.8, 0.03, 2.8, PAD, 0, 0, 0), box(2.2, 1.1, 1.4, d.wall, 0, 0, -0.5), box(2.26, 0.07, 1.46, '#ced4da', 0, 1.1, -0.5)]; // Sân, thân bệnh viện, mái
+  for (let f = 0; f < 3; f++) for (const x of [-0.8, -0.4, 0.4, 0.8]) parts.push(box(0.22, 0.18, 0.03, GLASS, x, 0.12 + f * 0.33, 0.21)); // Cửa sổ 3 tầng
+  parts.push(box(0.5, 0.15, 0.04, d.roof, 0, 0.75, 0.22), box(0.15, 0.5, 0.04, d.roof, 0, 0.58, 0.22)); // Chữ thập đỏ lớn trên mặt tiền
+  parts.push(box(0.4, 0.4, 0.03, GLASS, 0, 0, 0.21), box(0.8, 0.04, 0.5, '#e03131', 0, 0.45, 0.45)); // Cửa kính và mái hiên đỏ
+  parts.push(box(0.45, 0.2, 0.24, '#ffffff', 0.85, 0.02, 0.95), box(0.45, 0.05, 0.25, '#e03131', 0.85, 0.12, 0.95)); // Xe cứu thương trắng sọc đỏ
+  return parts; // Trả về các khối
+} // Hết bệnh viện
+
+function mall(d) { // Trung tâm thương mại 3x3: khối lớn, mặt kính, biển hiệu, bãi đỗ
+  const parts = [box(2.8, 0.03, 2.8, '#868e96', 0, 0, 0), box(2.5, 1.0, 1.8, d.wall, 0, 0, -0.4), box(2.56, 0.08, 1.86, d.roof, 0, 1.0, -0.4)]; // Bãi đỗ xe, thân, mái
+  parts.push(box(2.0, 0.6, 0.03, GLASS, 0, 0.1, 0.51), box(1.4, 0.2, 0.06, d.roof, 0, 0.75, 0.53), box(1.0, 0.08, 0.07, '#ffffff', 0, 0.8, 0.54)); // Mặt kính, biển hiệu, chữ trắng giả
+  for (let i = 0; i < 5; i++) parts.push(box(0.03, 0.005, 0.4, '#f8f9fa', -1.0 + i * 0.5, 0.03, 1.05)); // Vạch kẻ ô đỗ xe
+  parts.push(cyl(0.3, 0.3, 0.2, 10, GLASS, 0.6, 1.08, -0.6)); // Mái vòm kính trên nóc
+  return parts; // Trả về các khối
+} // Hết trung tâm thương mại
+
+function nuclear(d) { // Nhà máy điện hạt nhân 3x3: mái vòm, 2 tháp làm mát to
+  return [box(2.8, 0.04, 2.8, '#ced4da', 0, 0, 0), cyl(0.55, 0.55, 0.6, 14, d.wall, -0.6, 0, 0.6), paint(new THREE.SphereGeometry(0.55, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(-0.6, 0.6, 0.6), d.wall), // Nền, thân lò, mái vòm
+    box(0.3, 0.3, 0.03, d.roof, -0.6, 0.2, 1.16), // Biển cảnh báo vàng
+    cyl(0.45, 0.65, 1.6, 12, '#f1f3f5', 0.6, 0, -0.6), cyl(0.4, 0.55, 1.3, 12, '#e9ecef', -0.6, 0, -0.75), // 2 tháp làm mát
+    box(0.9, 0.5, 0.6, '#adb5bd', 0.6, 0, 0.7)]; // Nhà điều khiển
+} // Hết điện hạt nhân
+
+function stadium(d) { // Sân vận động 3x3: khán đài quanh sân cỏ
+  const parts = [box(2.8, 0.03, 2.8, '#ced4da', 0, 0, 0), box(1.9, 0.05, 1.3, '#2b9348', 0, 0, 0), box(0.03, 0.055, 1.3, '#ffffff', 0, 0, 0)]; // Nền, sân cỏ, vạch giữa sân
+  parts.push(box(2.6, 0.45, 0.4, d.roof, 0, 0, -1.15), box(2.6, 0.3, 0.4, d.wall, 0, 0, 1.15), box(0.4, 0.38, 1.9, d.wall, -1.15, 0, 0), box(0.4, 0.38, 1.9, d.wall, 1.15, 0, 0)); // 4 khán đài (khán đài chính cao hơn)
+  for (const [x, z] of [[-1.25, -1.25], [1.25, -1.25], [-1.25, 1.25], [1.25, 1.25]]) parts.push(cyl(0.03, 0.03, 1.2, 4, '#868e96', x, 0, z), box(0.2, 0.12, 0.05, '#fff3bf', x, 1.2, z)); // 4 cột đèn ở 4 góc
+  return parts; // Trả về các khối
+} // Hết sân vận động
+
+const BUILDERS = { house, apartment, shop, power, tree, park, fire, solar, school, villa, office, cafe, wind, police, water, factory, pagoda, hospital, mall, nuclear, stadium }; // Bảng chọn hàm dựng theo loại công trình
 export const makeBuildingMesh = (def) => bake(def.id, () => BUILDERS[def.kind](def)); // Tạo model cho 1 công trình theo dữ liệu
 
 export function makeRoadMesh(mask) { // Tạo ô đường; mask cho biết nối về hướng nào (1 Bắc, 2 Đông, 4 Nam, 8 Tây)
@@ -183,22 +254,3 @@ export function makeCar(i) { // Tạo 1 xe theo mẫu i, đầu xe hướng về
   }); // Hết dựng xe
 } // Hết hàm xe
 
-export function makeFlames(size, top) { // Ngọn lửa đặt lên nóc công trình đang cháy, top là độ cao nóc
-  const g = new THREE.Group(); // Nhóm chứa các ngọn lửa
-  const colors = ['#ff7b00', '#ffb703', '#e63946']; // Cam, vàng, đỏ
-  for (let i = 0; i < 3 + size * 2; i++) { // Công trình càng to càng nhiều ngọn lửa
-    const m = new THREE.Mesh(new THREE.ConeGeometry(0.16 + Math.random() * 0.1, 0.6 + Math.random() * 0.4, 5).translate(0, 0.3, 0), new THREE.MeshBasicMaterial({ color: colors[i % 3] })); // 1 ngọn lửa hình nón, màu sáng không bị bóng tối
-    m.position.set((Math.random() - 0.5) * size * 0.7, top * (0.5 + Math.random() * 0.5), (Math.random() - 0.5) * size * 0.7); // Rải ngẫu nhiên từ giữa thân lên tới nóc
-    g.add(m); // Thêm vào nhóm
-  } // Hết ngọn lửa
-  return g; // Trả về nhóm lửa
-} // Hết hàm lửa
-
-export function makeRain(count) { // Mưa: nhiều vạch mảnh rơi xuống
-  const pos = new Float32Array(count * 6); // Mỗi hạt mưa là 1 vạch có 2 điểm, mỗi điểm 3 số
-  for (let i = 0; i < count; i++) { const x = (Math.random() - 0.5) * 40, y = Math.random() * 60, z = (Math.random() - 0.5) * 40; pos.set([x, y, z, x - 0.1, y - 0.6, z], i * 6); } // Rải hạt mưa ngẫu nhiên trong hộp 40x60x40 (cao gấp đôi để rơi liên tục không bị hở)
-  const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)); // Hình chứa các vạch
-  const rain = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#e8f1f8', transparent: true, opacity: 0.8 })); // Vạch màu trắng xám trong suốt
-  rain.visible = false; // Ban đầu ẩn
-  return rain; // Trả về mưa
-} // Hết hàm mưa

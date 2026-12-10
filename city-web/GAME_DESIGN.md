@@ -18,8 +18,9 @@
 - Kích thước công trình: đường 1x1, nhà 1x1, cửa hàng 2x2, nhà máy điện 3x3.
 - Người dân đi loanh quanh: 4-5 model.
 - Save chừa sẵn lớp `cities` để sau thêm thành phố thứ hai.
-- Số loại nhà: chơi tới đâu thêm tới đó. Hiện có 14 công trình (xem `src/data/buildings.js`).
-- Nhiệm vụ: chuỗi 16 nhiệm vụ nối tiếp, có thưởng tiền (quyết 12/2026).
+- Số loại nhà: chơi tới đâu thêm tới đó. Hiện có 28 công trình chia 4 nhóm (Nhà ở, Kinh doanh, Điện, Công cộng), 7 cấp (xem `src/data/buildings.js`).
+- Nhiệm vụ: chuỗi 36 nhiệm vụ nối tiếp, có thưởng tiền (quyết 12/2026).
+- Hiệu ứng: dùng thư viện pixelfx (github.com/patch-gg/pixelfx, MIT) theo yêu cầu người làm (12/2026). Hiệu ứng pixel art đặt trong cảnh 3D low-poly. Chữ trên bảng hiệu ứng viết không dấu vì font pixel không có dấu.
 - Thảm hoạ (quyết 12/2026, người làm yêu cầu): cháy nhà, bão, động đất. Từ cấp 2, 3 tới 6 phút 1 lần, có nút Bật/Tắt. Trạm cứu hoả tự dập lửa trong bán kính 10 ô.
 - Đóng gói app Android: dùng Capacitor, build trên PC (cách B, quyết 12/2026).
 

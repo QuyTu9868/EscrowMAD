@@ -1,7 +1,7 @@
 // Phần vẽ thế giới: mặt đất, lưới ô, mảnh đất đã mua, đường, công trình, ô sáng (highlight)
 import * as THREE from 'three'; // Thư viện vẽ 3D
 import { MAP_SIZE, CAP_SIZE, CAP_START, PLOT, PLOTS_PER_SIDE, DIRS, key, parseKey } from './state.js'; // Hằng số bản đồ và hàm khoá ô
-import { makeBuildingMesh, makeRoadMesh, makeFlames, makeRain } from './models.js'; // Hàm dựng model
+import { makeBuildingMesh, makeRoadMesh } from './models.js'; // Hàm dựng model
 
 const HALF = MAP_SIZE / 2; // Nửa bản đồ (250), dùng để đặt ô số 250 vào giữa thế giới 3D
 export const tileToWorld = (x, z) => new THREE.Vector3(x - HALF + 0.5, 0, z - HALF + 0.5); // Đổi toạ độ ô ra vị trí 3D (tâm ô)
@@ -69,17 +69,10 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
     buildingLayer.add(m); buildingMeshes.set(b.id, m); // Thêm vào sân khấu và nhớ lại
   } // Hết vẽ công trình
 
-  function setFire(b, on) { // Bật hoặc tắt lửa trên 1 công trình
-    const m = buildingMeshes.get(b.id); if (!m) return; // Không thấy model thì thôi
-    if (on && !m.userData.flames) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); m.userData.flames = makeFlames(b.def.size, m.geometry.boundingBox.max.y); m.add(m.userData.flames); } // Bật: gắn ngọn lửa làm con của model (xoá nhà là lửa mất theo)
-    if (!on && m.userData.flames) { m.remove(m.userData.flames); m.userData.flames = null; } // Tắt: gỡ ngọn lửa
-  } // Hết bật tắt lửa
-  const rain = makeRain(2500); scene.add(rain); // Tạo mưa (ẩn cho tới khi có bão)
-  function animate(time, focus) { // Làm động lửa và mưa mỗi khung hình
-    for (const m of buildingMeshes.values()) if (m.userData.flames) m.userData.flames.children.forEach((f, i) => f.scale.set(1, 0.7 + 0.4 * Math.abs(Math.sin(time * 9 + i)), 1)); // Ngọn lửa phập phồng
-    if (rain.visible) rain.position.set(focus.x, -((time * 25) % 30), focus.z); // Mưa đi theo chỗ camera nhìn và rơi xuống liên tục
-  } // Hết làm động
-  const setRain = (on) => { rain.visible = on; }; // Bật tắt mưa
+  function topOf(b) { // Vị trí nóc công trình (để đặt lửa, khói)
+    const m = buildingMeshes.get(b.id), g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); // Lấy khung bao của model
+    return new THREE.Vector3(m.position.x, g.boundingBox.max.y, m.position.z); // Tâm công trình, độ cao bằng nóc
+  } // Hết hàm nóc
   function removeBuilding(b) { const m = buildingMeshes.get(b.id); if (m) { buildingLayer.remove(m); buildingMeshes.delete(b.id); } } // Xoá model công trình
   function setRotation(b) { const m = buildingMeshes.get(b.id); if (m) m.rotation.y = b.rot; } // Cập nhật hướng mặt tiền
 
@@ -110,5 +103,5 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
     return { minX: CAP_START + a * PLOT - HALF, maxX: CAP_START + (b + 1) * PLOT - HALF, minZ: CAP_START + c * PLOT - HALF, maxZ: CAP_START + (d + 1) * PLOT - HALF }; // Đổi ra toạ độ 3D
   } // Hết khung bao
 
-  return { setFire, animate, setRain, rebuildPlots, refreshRoads, addBuilding, removeBuilding, setRotation, rebuildAll, showHighlight, showMarker, hideMarker, ownedBounds }; // Các hàm cho file khác dùng
+  return { topOf, rebuildPlots, refreshRoads, addBuilding, removeBuilding, setRotation, rebuildAll, showHighlight, showMarker, hideMarker, ownedBounds }; // Các hàm cho file khác dùng
 } // Hết tạo thế giới

@@ -16,7 +16,8 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - **Nhà**: phải nằm sát đường thì dân mới chuyển vào (3 giây thêm 1 người).
 - **Tiền**: cứ 5 giây thu 1 lần. Mỗi người dân nộp 1 tiền, cửa hàng cạnh đường thu thêm.
 - **Điện**: thiếu điện thì chỉ thu được 50 tới 100% tiền. Nhà máy điện tạo 40 điện, tốn 5 tiền mỗi lần thu.
-- **Cấp**: đủ dân thì lên cấp và mở công trình mới (cấp 2: 20 dân, cấp 3: 60, cấp 4: 150, cấp 5: 300).
+- **Cấp**: đủ dân thì lên cấp và mở công trình mới (cấp 2: 20 dân, cấp 3: 60, cấp 4: 150, cấp 5: 300, cấp 6: 500, cấp 7: 800).
+- **Thưởng dân**: công viên, trường, đồn công an, tháp nước, chùa, bệnh viện, sân vận động làm nhà gần đó chứa thêm dân. Nhà máy thì ồn, nhà trong vòng 3 ô bớt 2 dân.
 - **Mua đất**: chạm mảnh xám sát đất của bạn. Mảnh sau đắt hơn mảnh trước. Tối đa 100x100.
 - **Xoá**: hoàn lại 50% tiền.
 - **Nhiệm vụ**: ô vàng góc trái. Làm xong được thưởng tiền, rồi hiện nhiệm vụ tiếp theo.
@@ -36,6 +37,7 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 | `src/world.js` | Vẽ mặt đất, lưới ô, mảnh đất, ô sáng. |
 | `src/camera.js` | Camera: kéo 1 ngón, chụm 2 ngón, chuột. Góc nghiêng, giới hạn zoom ở đầu file. |
 | `src/agents.js` | Người đi bộ và xe chạy trên đường. |
+| `src/effects.js` | Hiệu ứng pixel art từ thư viện pixelfx. Muốn đổi hiệu ứng: đổi dòng `import` ở đầu file (danh sách 244 hiệu ứng: `node_modules/pixelfx/docs/CATALOG.md`). |
 | `src/ui.js`, `src/style.css`, `index.html` | Giao diện: thanh tài nguyên, nút công cụ, thông báo. |
 | `src/save.js` | Lưu và tải (localStorage), có lớp `cities` cho thành phố thứ hai sau này. |
 | `src/main.js` | Nối mọi thứ lại và chạy vòng lặp game. |
@@ -51,7 +53,8 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - CP7: mua mảnh 20x20 sát đất đã có, trần 100x100.
 - CP8: lưu và tải bằng localStorage, có lớp `cities`.
 - CP9: 5 cấp, mở khoá cửa hàng, nhà đỏ, chung cư, siêu thị.
-- CP11: 14 công trình. CP12: 16 nhiệm vụ. CP13: 3 thảm hoạ có nút bật tắt.
+- CP11, CP15: 28 công trình chia 4 tab (Nhà ở, Kinh doanh, Điện, Công cộng), 7 cấp. CP12: 36 nhiệm vụ. CP13: 3 thảm hoạ có nút bật tắt.
+- CP16: hiệu ứng pixelfx.
 - CP14: chờ PC, xem mục "Đóng gói app Android" bên dưới.
 - CP10: chưa làm GitHub Pages (sẽ làm công khai code). Tạm thời chơi qua link trang riêng tư trên claude.ai.
 
@@ -79,6 +82,10 @@ npx cap sync android
 **Mỗi lần sửa game:** `npm run build` rồi `npx cap sync android`, sau đó chạy lại bước 6.
 
 Lưu ý: save của app và save trên trình duyệt là 2 nơi riêng, không dùng chung.
+
+## Ghi nguồn
+- Hiệu ứng: [pixelfx](https://github.com/patch-gg/pixelfx) của Patch và Hugo Duprez, giấy phép MIT.
+- Thư viện 3D: [three.js](https://threejs.org), giấy phép MIT.
 
 ## Việc nên làm tiếp
 - Khi thành phố rất lớn (hàng nghìn công trình), máy yếu có thể chậm. Cách sửa: gộp các công trình cùng loại bằng InstancedMesh.

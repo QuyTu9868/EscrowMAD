@@ -1,20 +1,27 @@
 // Giao diện trên màn hình: thanh tài nguyên, thanh công cụ, thông báo, hộp xác nhận
-import { BUILDINGS, ROAD_COST } from './data/buildings.js'; // Danh sách công trình và giá đường
+import { BUILDINGS, ROAD_COST, CATEGORIES } from './data/buildings.js'; // Danh sách công trình, giá đường, các nhóm
 import { energyFactor, nextLevelPop, currentMission, missionProgress } from './state.js'; // Hệ số điện, số dân cần lên cấp, nhiệm vụ
 
 const $ = (id) => document.getElementById(id); // Viết tắt để tìm phần tử theo id
 
 export function createUI(handlers) { // Tạo giao diện, handlers là các hàm xử lý khi bấm nút
   const toolbar = $('toolbar'), toast = $('toast'), dialog = $('dialog'); // Lấy các vùng giao diện
-  let toastTimer = 0, dialogYes = null; // Hẹn giờ ẩn thông báo, việc cần làm khi bấm Đồng ý
+  let toastTimer = 0, dialogYes = null, tab = 'home'; // Hẹn giờ ẩn thông báo, việc cần làm khi bấm Đồng ý, nhóm công trình đang mở
 
-  function renderToolbar(city, active) { // Vẽ lại thanh công cụ
-    const tools = [{ id: 'look', name: 'Xem', note: 'chạm ô' }, { id: 'road', name: 'Đường', note: ROAD_COST + ' / ô' }] // Nút xem và nút làm đường
-      .concat(BUILDINGS.map((d) => ({ id: d.id, name: d.name, note: city.level >= d.unlockLevel ? d.cost + ' tiền' : 'Cấp ' + d.unlockLevel, locked: city.level < d.unlockLevel, color: d.wall }))) // Nút cho từng công trình, chưa mở thì ghi cấp cần
-      .concat([{ id: 'bulldoze', name: 'Xoá', note: 'hoàn 50%' }, { id: 'land', name: 'Mua đất', note: '20x20' }]); // Nút xoá và mua đất
-    toolbar.innerHTML = tools.map((t) => `<button data-tool="${t.id}" class="tool${t.id === active ? ' active' : ''}${t.locked ? ' locked' : ''}">${t.color ? `<i style="background:${t.color}"></i>` : ''}<b>${t.name}</b><small>${t.note}</small></button>`).join(''); // Tạo các nút từ danh sách
+  function renderToolbar(city, active) { // Vẽ lại thanh công cụ: công cụ chung, các tab nhóm, rồi công trình của nhóm đang mở
+    const fixed = [{ id: 'look', name: 'Xem', note: 'chạm ô' }, { id: 'road', name: 'Đường', note: ROAD_COST + ' / ô' }, { id: 'bulldoze', name: 'Xoá', note: 'hoàn 50%' }, { id: 'land', name: 'Mua đất', note: '20x20' }]; // 4 công cụ luôn hiện
+    const tabs = CATEGORIES.map(([id, name]) => `<button data-tab="${id}" class="tab${id === tab ? ' on' : ''}">${name}<small>${BUILDINGS.filter((d) => d.cat === id && city.level >= d.unlockLevel).length}/${BUILDINGS.filter((d) => d.cat === id).length}</small></button>`).join(''); // Nút tab, kèm số công trình đã mở / tổng
+    const items = BUILDINGS.filter((d) => d.cat === tab).map((d) => ({ id: d.id, name: d.name, note: city.level >= d.unlockLevel ? d.cost + ' tiền' : 'Cấp ' + d.unlockLevel, locked: city.level < d.unlockLevel, color: d.wall })); // Công trình của nhóm đang mở
+    const btn = (t) => `<button data-tool="${t.id}" class="tool${t.id === active ? ' active' : ''}${t.locked ? ' locked' : ''}">${t.color ? `<i style="background:${t.color}"></i>` : ''}<b>${t.name}</b><small>${t.note}</small></button>`; // Tạo 1 nút công cụ
+    toolbar.innerHTML = fixed.map(btn).join('') + '<span class="sep"></span>' + tabs + '<span class="sep"></span>' + items.map(btn).join(''); // Ghép tất cả thành thanh công cụ
+    lastCity = city; lastActive = active; // Nhớ lại để vẽ lại khi đổi tab
   } // Hết vẽ thanh công cụ
-  toolbar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) handlers.onTool(b.dataset.tool, b.classList.contains('locked')); }); // Bấm nút nào thì báo nút đó
+  let lastCity = null, lastActive = null; // Thành phố và công cụ lần vẽ trước
+  toolbar.addEventListener('click', (e) => { // Bấm vào thanh công cụ
+    const b = e.target.closest('button'); if (!b) return; // Không trúng nút thì thôi
+    if (b.dataset.tab) { tab = b.dataset.tab; renderToolbar(lastCity, lastActive); return; } // Bấm tab thì đổi nhóm
+    handlers.onTool(b.dataset.tool, b.classList.contains('locked')); // Bấm công cụ thì báo ra ngoài
+  }); // Hết xử lý bấm
 
   function updateHud(city) { // Cập nhật thanh tài nguyên
     const next = nextLevelPop(city); // Số dân cần cho cấp sau
