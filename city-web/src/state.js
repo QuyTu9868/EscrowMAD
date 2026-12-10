@@ -1,5 +1,5 @@
 // Luật của thành phố: dữ liệu, đặt và xoá công trình, làm đường, mua đất, kinh tế. File này không vẽ gì
-import { BUILDINGS, ROAD_COST, PLOT_BASE_PRICE, START_MONEY, GROW_EVERY, INCOME_EVERY, TAX_PER_PERSON, LEVELS } from './data/buildings.js'; // Lấy số liệu từ file dữ liệu
+import { BUILDINGS, ROAD_COST, PLOT_BASE_PRICE, START_MONEY, GROW_EVERY, INCOME_EVERY, TAX_PER_PERSON, LEVELS, MISSIONS, DISASTER } from './data/buildings.js'; // Lấy số liệu từ file dữ liệu
 
 export const MAP_SIZE = 500; // Bản đồ danh nghĩa 500x500 ô (chỉ lưu ô có đồ)
 export const CAP_SIZE = 100; // Vùng chơi được tối đa 100x100 ô
@@ -14,11 +14,11 @@ const DEFS = new Map(BUILDINGS.map((d) => [d.id, d])); // Bảng tra loại côn
 export const getDef = (id) => DEFS.get(id); // Hàm lấy thông tin 1 loại công trình theo id
 
 export function newCityData(name) { // Tạo dữ liệu cho 1 thành phố mới tinh
-  return { name, money: START_MONEY, level: 1, plots: ['2,2'], roads: [], buildings: [] }; // Có sẵn mảnh đất giữa (2,2), chưa có đường và nhà
+  return { name, money: START_MONEY, level: 1, plots: ['2,2'], roads: [], buildings: [], missionIndex: 0, disastersOn: true, stats: { firesOut: 0 } }; // Có sẵn mảnh đất giữa (2,2), chưa có đường và nhà, đang ở nhiệm vụ đầu, bật thảm hoạ
 } // Hết hàm tạo dữ liệu mới
 
 export function createCity(data) { // Dựng thành phố đang chơi từ dữ liệu đã lưu
-  const city = { name: data.name, money: data.money, level: data.level, plots: new Set(data.plots), roads: new Set(), buildings: new Map(), tiles: new Map(), nextId: 1, population: 0, energyMade: 0, energyUsed: 0, lastIncome: 0, timers: { grow: 0, income: 0 } }; // Gom mọi thông tin thành phố vào 1 object
+  const city = { name: data.name, money: data.money, level: data.level, plots: new Set(data.plots), roads: new Set(), buildings: new Map(), tiles: new Map(), nextId: 1, population: 0, energyMade: 0, energyUsed: 0, lastIncome: 0, timers: { grow: 0, income: 0, disaster: randomGap() }, missionIndex: data.missionIndex || 0, disastersOn: data.disastersOn !== false, stats: { firesOut: 0, ...data.stats }, fires: new Map(), storm: 0 }; // Gom mọi thông tin thành phố vào 1 object (save cũ thiếu trường mới thì dùng giá trị mặc định)
   for (const [x, z] of data.roads) city.roads.add(key(x, z)); // Nạp lại từng ô đường
   for (const b of data.buildings) insertBuilding(city, b.type, b.x, b.z, b.people || 0); // Nạp lại từng công trình kèm số dân đang ở
   refreshFacing(city); // Quay mặt tiền nhà về phía đường
@@ -27,7 +27,7 @@ export function createCity(data) { // Dựng thành phố đang chơi từ dữ 
 } // Hết hàm dựng thành phố
 
 export function toData(city) { // Đổi thành phố đang chơi thành dữ liệu gọn để lưu
-  return { name: city.name, money: Math.floor(city.money), level: city.level, plots: [...city.plots], roads: [...city.roads].map(parseKey), buildings: [...city.buildings.values()].map((b) => ({ type: b.type, x: b.x, z: b.z, people: b.people })) }; // Chỉ lưu thứ cần thiết, ô trống không lưu
+  return { name: city.name, money: Math.floor(city.money), level: city.level, plots: [...city.plots], roads: [...city.roads].map(parseKey), buildings: [...city.buildings.values()].map((b) => ({ type: b.type, x: b.x, z: b.z, people: b.people })), missionIndex: city.missionIndex, disastersOn: city.disastersOn, stats: city.stats }; // Chỉ lưu thứ cần thiết, ô trống không lưu
 } // Hết hàm đổi ra dữ liệu
 
 export const inCap = (x, z) => x >= CAP_START && z >= CAP_START && x < CAP_START + CAP_SIZE && z < CAP_START + CAP_SIZE; // Ô có nằm trong vùng 100x100 không
@@ -85,11 +85,15 @@ export function removeAt(city, x, z) { // Xoá thứ đang ở 1 ô, hoàn lại
   if (city.roads.has(k)) { city.roads.delete(k); city.money += Math.floor(ROAD_COST / 2); return { road: k }; } // Là đường thì xoá đường
   const b = buildingAt(city, x, z); // Tìm công trình
   if (!b) return { reason: 'Ô này đang trống' }; // Không có gì để xoá
-  forEachTile(b.def, b.x, b.z, (tx, tz) => city.tiles.delete(key(tx, tz))); // Bỏ đánh dấu các ô
-  city.buildings.delete(b.id); // Xoá khỏi danh sách
+  deleteBuilding(city, b); // Xoá khỏi danh sách
   city.money += Math.floor(b.def.cost / 2); // Hoàn nửa tiền
   return { building: b }; // Trả về công trình đã xoá
 } // Hết hàm xoá
+
+function deleteBuilding(city, b) { // Xoá hẳn 1 công trình khỏi dữ liệu (dùng khi xoá tay hoặc nhà cháy sập)
+  forEachTile(b.def, b.x, b.z, (tx, tz) => city.tiles.delete(key(tx, tz))); // Bỏ đánh dấu các ô
+  city.buildings.delete(b.id); city.fires.delete(b.id); // Xoá khỏi danh sách công trình và danh sách đang cháy
+} // Hết hàm xoá hẳn
 
 export function placeRoadLine(city, x1, z1, x2, z2) { // Làm đường từ ô đầu tới ô cuối: đi ngang trước rồi đi dọc
   const path = [[x1, z1]]; // Danh sách ô sẽ làm đường, bắt đầu từ ô đầu
@@ -139,9 +143,9 @@ export function recount(city) { // Tính lại tổng dân, điện tạo ra, đ
   for (const b of city.buildings.values()) { // Duyệt mọi công trình
     pop += b.people; // Cộng dân
     if (b.def.energyMake) made += b.def.energyMake; // Nhà máy thì cộng điện tạo ra
-    if (b.def.energyUse && (b.def.kind !== 'house' && b.def.kind !== 'apartment' || b.people > 0)) used += b.def.energyUse; // Nhà có người ở và cửa hàng thì dùng điện
+    if (b.def.energyUse && (!b.def.residents || b.people > 0)) used += b.def.energyUse; // Nhà có người ở và công trình khác thì dùng điện
   } // Hết duyệt
-  city.population = pop; city.energyMade = made; city.energyUsed = used; // Ghi kết quả
+  city.population = pop; city.energyMade = Math.round(made * (city.storm > 0 ? DISASTER.stormEnergy : 1)); city.energyUsed = used; // Ghi kết quả (đang bão thì điện tạo ra giảm)
 } // Hết hàm tính lại
 
 export const energyFactor = (city) => city.energyUsed === 0 ? 1 : 0.5 + 0.5 * Math.min(1, city.energyMade / city.energyUsed); // Hệ số thu nhập: đủ điện = 100%, không có điện = 50%
@@ -153,7 +157,7 @@ export function tick(city, dt) { // Chạy kinh tế theo thời gian, dt là s�
     city.timers.grow -= GROW_EVERY; // Đặt lại đồng hồ
     for (const b of city.buildings.values()) { // Duyệt công trình
       if (!b.def.residents) continue; // Chỉ nhà ở mới có dân
-      const target = hasRoad(city, b) ? b.def.residents : 0; // Có đường thì dân muốn ở đầy, không có đường thì bỏ đi
+      const target = hasRoad(city, b) && !city.fires.has(b.id) ? b.def.residents + residentBonus(city, b) : 0; // Có đường và không cháy thì dân muốn ở đầy (cộng thưởng công viên, trường), không thì bỏ đi
       if (b.people < target) b.people++; else if (b.people > target) b.people--; // Mỗi lần thay đổi 1 người
     } // Hết duyệt
   } // Hết phần dân
@@ -162,14 +166,16 @@ export function tick(city, dt) { // Chạy kinh tế theo thời gian, dt là s�
     city.timers.income -= INCOME_EVERY; // Đặt lại đồng hồ
     let gross = city.population * TAX_PER_PERSON, upkeep = 0; // Thuế từ dân, phí vận hành
     for (const b of city.buildings.values()) { // Duyệt công trình
-      if (b.def.income && hasRoad(city, b)) gross += b.def.income; // Cửa hàng cạnh đường thì có thu
+      if (b.def.income && hasRoad(city, b) && !city.fires.has(b.id)) gross += b.def.income; // Cửa hàng cạnh đường và không cháy thì có thu
       if (b.def.upkeep) upkeep += b.def.upkeep; // Nhà máy thì tốn phí
     } // Hết duyệt
-    const gain = Math.round(gross * energyFactor(city)) - upkeep; // Thu nhập nhân hệ số điện rồi trừ phí
+    const gain = Math.round(gross * energyFactor(city) * (city.storm > 0 ? DISASTER.stormIncome : 1)) - upkeep; // Thu nhập nhân hệ số điện (và hệ số bão) rồi trừ phí
     city.money += gain; city.lastIncome = gain; // Cộng tiền, nhớ lại lần thu gần nhất
     events.push({ type: 'income', gain }); // Báo sự kiện thu tiền
   } // Hết phần thu tiền
   while (city.level < LEVELS.length && city.population >= LEVELS[city.level]) { city.level++; events.push({ type: 'levelUp', level: city.level }); } // Đủ dân thì lên cấp (cấp không bao giờ tụt)
+  checkMission(city, events); // Kiểm tra nhiệm vụ
+  disasters(city, dt, events); // Chạy thảm hoạ
   return events; // Trả về các sự kiện
 } // Hết hàm chạy kinh tế
 
@@ -190,3 +196,77 @@ export function buyPlot(city, px, pz) { // Mua mảnh đất
   city.money -= plotPrice(city); city.plots.add(key(px, pz)); // Trừ tiền (theo giá trước khi thêm), thêm mảnh
   return null; // Thành công
 } // Hết hàm mua
+
+const center = (b) => [b.x + b.def.size / 2, b.z + b.def.size / 2]; // Tâm công trình (theo toạ độ ô)
+const near = (a, b, r) => { const [ax, az] = center(a), [bx, bz] = center(b); return Math.max(Math.abs(ax - bx), Math.abs(az - bz)) <= r + (a.def.size + b.def.size) / 2 - 1; }; // 2 công trình cách nhau không quá r ô
+
+export function residentBonus(city, house) { // Số dân thưởng thêm cho 1 nhà nhờ công viên, trường học ở gần
+  const got = new Map(); // Mỗi loại công trình thưởng chỉ tính 1 lần
+  for (const b of city.buildings.values()) if (b.def.bonusResidents && !got.has(b.type) && near(house, b, b.def.bonusRadius)) got.set(b.type, b.def.bonusResidents); // Có loại thưởng ở gần thì ghi lại
+  let sum = 0; for (const v of got.values()) sum += v; // Cộng các khoản thưởng
+  return sum; // Trả về tổng thưởng
+} // Hết hàm thưởng dân
+
+export const currentMission = (city) => MISSIONS[city.missionIndex]; // Nhiệm vụ đang làm (undefined nếu đã xong hết)
+
+export function missionProgress(city, m) { // Đếm tiến độ của 1 nhiệm vụ
+  if (m.type === 'roads') return city.roads.size; // Số ô đường
+  if (m.type === 'build') return [...city.buildings.values()].filter((b) => b.type === m.id && (b.def.size > 1 || b.def.kind === 'tree' || hasRoad(city, b))).length; // Số công trình loại đó (nhà 1x1 phải sát đường mới tính)
+  if (m.type === 'pop') return city.population; // Số dân
+  if (m.type === 'level') return city.level; // Cấp
+  if (m.type === 'plots') return city.plots.size; // Số mảnh đất
+  if (m.type === 'money') return Math.floor(city.money); // Số tiền
+  if (m.type === 'firesOut') return city.stats.firesOut; // Số đám cháy đã dập
+  return 0; // Loại lạ thì coi như 0
+} // Hết hàm tiến độ
+
+function checkMission(city, events) { // Xong nhiệm vụ thì thưởng và chuyển sang cái tiếp
+  const m = currentMission(city); // Nhiệm vụ hiện tại
+  if (!m || missionProgress(city, m) < m.target) return; // Chưa xong thì thôi
+  city.money += m.reward; city.missionIndex++; // Thưởng tiền, sang nhiệm vụ sau
+  events.push({ type: 'mission', mission: m }); // Báo giao diện
+} // Hết hàm kiểm tra nhiệm vụ
+
+function randomGap() { return DISASTER.minGap + Math.random() * (DISASTER.maxGap - DISASTER.minGap); } // Thời gian ngẫu nhiên tới thảm hoạ sau
+const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)]; // Chọn ngẫu nhiên 1 phần tử
+
+export function startDisaster(city, kind, events) { // Bắt đầu 1 thảm hoạ (kind: fire, storm, quake)
+  if (kind === 'fire') { // Cháy nhà
+    const list = [...city.buildings.values()].filter((b) => b.def.kind !== 'tree' && !city.fires.has(b.id)); // Công trình có thể cháy (trừ cây)
+    if (!list.length) return; // Không có gì để cháy
+    const b = pickOne(list); city.fires.set(b.id, 0); events.push({ type: 'fire', building: b }); // Châm lửa 1 công trình ngẫu nhiên
+  } else if (kind === 'storm') { // Bão
+    city.storm = DISASTER.stormTime; events.push({ type: 'storm' }); // Đặt thời gian bão
+  } else if (kind === 'quake') { // Động đất
+    const [lo, hi] = DISASTER.quakeRoads, n = lo + Math.floor(Math.random() * (hi - lo + 1)), broken = []; // Số ô đường sẽ bị phá
+    for (let i = 0; i < n && city.roads.size; i++) { const k = pickOne([...city.roads]); city.roads.delete(k); broken.push(k); } // Phá ngẫu nhiên từng ô
+    events.push({ type: 'quake', roads: broken }); // Báo các ô bị phá
+  } // Hết phân loại
+} // Hết hàm bắt đầu thảm hoạ
+
+export const isProtected = (city, b) => [...city.buildings.values()].some((s) => s.def.protectRadius && s.id !== b.id && near(b, s, s.def.protectRadius)); // Có trạm cứu hoả ở gần không
+
+export function extinguish(city, b) { // Người chơi tự dập lửa
+  if (city.money < DISASTER.extinguishCost) return 'Không đủ tiền dập lửa (cần ' + DISASTER.extinguishCost + ')'; // Thiếu tiền
+  city.money -= DISASTER.extinguishCost; city.fires.delete(b.id); city.stats.firesOut++; // Trừ tiền, tắt lửa, đếm thành tích
+  return null; // Thành công
+} // Hết hàm dập lửa
+
+function disasters(city, dt, events) { // Chạy thảm hoạ mỗi khung hình
+  if (city.storm > 0) { city.storm -= dt; if (city.storm <= 0) events.push({ type: 'stormEnd' }); } // Đếm ngược bão, hết thì báo
+  for (const [id, t] of city.fires) { // Duyệt các nhà đang cháy
+    const b = city.buildings.get(id), time = t + dt; city.fires.set(id, time); // Cộng thời gian cháy
+    if (isProtected(city, b) && time >= DISASTER.fireStationTime) { city.fires.delete(id); city.stats.firesOut++; events.push({ type: 'fireOut', building: b }); continue; } // Trạm cứu hoả dập xong
+    if (time < DISASTER.fireBurnTime) continue; // Chưa cháy hết thì thôi
+    deleteBuilding(city, b); events.push({ type: 'burned', building: b }); // Cháy sập, mất công trình
+    if (Math.random() < DISASTER.fireSpreadChance) { // Lửa có thể lan
+      const next = [...city.buildings.values()].filter((o) => o.def.kind !== 'tree' && !city.fires.has(o.id) && near(b, o, 1)); // Nhà sát bên chưa cháy
+      if (next.length) { const o = pickOne(next); city.fires.set(o.id, 0); events.push({ type: 'fire', building: o, spread: true }); } // Châm lửa nhà đó
+    } // Hết phần lan lửa
+  } // Hết duyệt đám cháy
+  if (!city.disastersOn || city.level < DISASTER.minLevel || city.buildings.size < 4) return; // Tắt thảm hoạ, chưa đủ cấp hoặc thành phố quá nhỏ thì không có thảm hoạ
+  city.timers.disaster -= dt; // Đếm ngược tới thảm hoạ sau
+  if (city.timers.disaster > 0) return; // Chưa tới giờ
+  city.timers.disaster = randomGap(); // Hẹn lần sau
+  startDisaster(city, pickOne(['fire', 'fire', 'storm', 'quake']), events); // Chọn ngẫu nhiên (cháy hay gặp hơn)
+} // Hết hàm thảm hoạ

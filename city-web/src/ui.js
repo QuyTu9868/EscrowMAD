@@ -1,6 +1,6 @@
 // Giao diện trên màn hình: thanh tài nguyên, thanh công cụ, thông báo, hộp xác nhận
 import { BUILDINGS, ROAD_COST } from './data/buildings.js'; // Danh sách công trình và giá đường
-import { energyFactor, nextLevelPop } from './state.js'; // Hệ số điện và số dân cần lên cấp
+import { energyFactor, nextLevelPop, currentMission, missionProgress } from './state.js'; // Hệ số điện, số dân cần lên cấp, nhiệm vụ
 
 const $ = (id) => document.getElementById(id); // Viết tắt để tìm phần tử theo id
 
@@ -20,8 +20,11 @@ export function createUI(handlers) { // Tạo giao diện, handlers là các hà
     const next = nextLevelPop(city); // Số dân cần cho cấp sau
     $('hud-pop').textContent = 'Dân ' + city.population; // Số dân
     $('hud-money').textContent = 'Tiền ' + Math.floor(city.money) + ' (' + (city.lastIncome >= 0 ? '+' : '') + city.lastIncome + ')'; // Tiền và lần thu gần nhất
-    const e = $('hud-energy'); e.textContent = 'Điện ' + city.energyMade + ' / ' + city.energyUsed + ' (' + Math.round(energyFactor(city) * 100) + '% thu)'; // Điện tạo ra / điện dùng và hệ số thu nhập
+    const f = Math.round(energyFactor(city) * 100), e = $('hud-energy'); e.textContent = 'Điện ' + city.energyMade + '/' + city.energyUsed + (f < 100 ? ' (' + f + '% thu)' : ''); // Điện tạo ra / điện dùng, thiếu điện thì ghi % thu nhập
     e.classList.toggle('warn', city.energyUsed > city.energyMade); // Thiếu điện thì tô đỏ
+    const m = currentMission(city), box = $('mission'); // Nhiệm vụ hiện tại và ô hiển thị
+    box.textContent = m ? 'Nhiệm vụ ' + (city.missionIndex + 1) + ': ' + m.text + ' (' + Math.min(missionProgress(city, m), m.target) + '/' + m.target + ') thưởng ' + m.reward : 'Đã xong mọi nhiệm vụ!'; // Ghi nhiệm vụ, tiến độ, phần thưởng
+    $('btn-disaster').textContent = 'Thảm hoạ: ' + (city.disastersOn ? 'Bật' : 'Tắt'); // Chữ trên nút bật tắt thảm hoạ
     $('hud-level').textContent = 'Cấp ' + city.level + (next ? ' (' + city.population + '/' + next + ')' : ' (tối đa)'); // Cấp và tiến độ
   } // Hết cập nhật thanh tài nguyên
 
@@ -35,6 +38,7 @@ export function createUI(handlers) { // Tạo giao diện, handlers là các hà
   $('dialog-no').addEventListener('click', () => { dialog.hidden = true; }); // Bấm Huỷ thì đóng hộp
   $('btn-save').addEventListener('click', handlers.onSave); // Nút Lưu
   $('btn-new').addEventListener('click', handlers.onNew); // Nút Ván mới
+  $('btn-disaster').addEventListener('click', handlers.onDisasterToggle); // Nút bật tắt thảm hoạ
   $('btn-full').addEventListener('click', () => { // Nút Toàn màn hình
     const el = document.documentElement; // Cả trang
     Promise.resolve(el.requestFullscreen ? el.requestFullscreen() : null).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => say('Trình duyệt này không cho toàn màn hình')); // Xin toàn màn hình và khoá ngang, bị từ chối thì báo

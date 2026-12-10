@@ -61,7 +61,64 @@ function power(d) { // Nhà máy điện 3x3: nhà xưởng, 2 tháp làm mát, 
     cyl(0.08, 0.1, 0.5, 6, '#e63946', 0.95, 0, 0.65), cyl(0.075, 0.08, 0.3, 6, '#ffffff', 0.95, 0.5, 0.65), cyl(0.07, 0.075, 0.3, 6, '#e63946', 0.95, 0.8, 0.65)]; // Ống khói sọc đỏ trắng
 } // Hết nhà máy
 
-const BUILDERS = { house, apartment, shop, power }; // Bảng chọn hàm dựng theo loại công trình
+const cone = (r, h, seg, color, x, y, z) => paint(new THREE.ConeGeometry(r, h, seg).translate(x, y + h / 2, z), color); // Khối nón, đáy đặt ở độ cao y
+const treeParts = (x, z, s = 1) => [cyl(0.05 * s, 0.06 * s, 0.22 * s, 6, '#7f5539', x, 0, z), cone(0.26 * s, 0.4 * s, 7, '#40916c', x, 0.18 * s, z), cone(0.19 * s, 0.32 * s, 7, '#52b788', x, 0.4 * s, z)]; // 1 cây: thân nâu và 2 tầng tán lá nón
+
+function tree() { return [...treeParts(-0.15, -0.1), ...treeParts(0.2, 0.18, 0.7)]; } // Ô cây xanh: 1 cây to, 1 cây nhỏ
+
+function park(d) { // Công viên 2x2: cỏ, lối đi chữ thập, đài phun nước, cây, ghế
+  const parts = [box(1.9, 0.03, 1.9, d.wall, 0, 0, 0), box(1.9, 0.04, 0.22, PAD, 0, 0, 0), box(0.22, 0.04, 1.9, PAD, 0, 0, 0)]; // Nền cỏ và 2 lối đi bắt chéo
+  parts.push(cyl(0.3, 0.32, 0.12, 12, '#adb5bd', 0, 0, 0), cyl(0.24, 0.24, 0.13, 12, '#48cae4', 0, 0.01, 0), cyl(0.04, 0.05, 0.25, 6, '#adb5bd', 0, 0.12, 0)); // Đài phun nước: bệ đá, mặt nước xanh, trụ giữa
+  for (const [x, z] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.6, 0.6]]) parts.push(...treeParts(x, z, 0.9)); // 4 cây ở 4 góc
+  parts.push(box(0.3, 0.06, 0.1, '#8d5524', 0.5, 0.08, 0.2), box(0.3, 0.12, 0.03, '#8d5524', 0.5, 0.08, 0.25)); // Ghế đá: mặt ghế và lưng ghế
+  return parts; // Trả về các khối
+} // Hết công viên
+
+function fire(d) { // Trạm cứu hoả 2x2: nhà đỏ, 2 cửa xe, tháp canh
+  const parts = [box(1.6, 0.7, 1.3, d.wall, 0, 0, -0.15), box(1.66, 0.06, 1.36, d.roof, 0, 0.7, -0.15), box(1.62, 0.08, 1.32, d.roof, 0, 0.45, -0.15)]; // Thân đỏ, mái trắng, sọc trắng ngang
+  parts.push(box(0.5, 0.42, 0.03, '#dee2e6', -0.35, 0, 0.51), box(0.5, 0.42, 0.03, '#dee2e6', 0.35, 0, 0.51)); // 2 cửa cuốn cho xe cứu hoả
+  parts.push(box(0.4, 1.3, 0.4, d.wall, 0.55, 0, -0.5), box(0.46, 0.06, 0.46, d.roof, 0.55, 1.3, -0.5), box(0.1, 0.1, 0.03, '#ffd60a', 0.55, 1.05, -0.29)); // Tháp canh, mái tháp, đèn vàng
+  parts.push(box(1.9, 0.02, 0.4, PAD, 0, 0, 0.72)); // Sân trước cho xe ra vào
+  return parts; // Trả về các khối
+} // Hết trạm cứu hoả
+
+function solar(d) { // Điện mặt trời 2x2: 6 tấm pin nghiêng
+  const parts = [box(1.9, 0.03, 1.9, d.wall, 0, 0, 0)]; // Nền
+  for (const x of [-0.6, 0, 0.6]) for (const z of [-0.45, 0.45]) { // 3 cột, 2 hàng tấm pin
+    parts.push(box(0.05, 0.2, 0.05, '#6c757d', x, 0, z)); // Chân đỡ tấm pin
+    parts.push(paint(new THREE.BoxGeometry(0.5, 0.03, 0.6).rotateX(-0.45).translate(x, 0.28, z), d.roof)); // Tấm pin xanh đậm nghiêng về phía nắng
+  } // Hết tấm pin
+  return parts; // Trả về các khối
+} // Hết điện mặt trời
+
+function school(d) { // Trường học 2x2: nhà chữ L, cột cờ, sân chơi
+  const parts = [box(1.7, 0.6, 0.6, d.wall, 0, 0, -0.55), box(0.6, 0.6, 1.1, d.wall, -0.55, 0, 0.1), box(1.76, 0.06, 0.66, d.roof, 0, 0.6, -0.55), box(0.66, 0.06, 1.16, d.roof, -0.55, 0.6, 0.1)]; // 2 dãy nhà hình chữ L và mái
+  for (const x of [-0.1, 0.25, 0.6]) parts.push(box(0.18, 0.18, 0.03, GLASS, x, 0.25, -0.24)); // Cửa sổ lớp học
+  parts.push(box(0.22, 0.32, 0.03, DOOR, -0.55, 0, 0.66)); // Cửa chính
+  parts.push(box(0.9, 0.02, 0.8, '#e76f51', 0.4, 0, 0.45), box(0.6, 0.025, 0.04, '#ffffff', 0.4, 0, 0.45)); // Sân thể thao màu cam và vạch trắng
+  parts.push(cyl(0.015, 0.015, 0.9, 5, '#adb5bd', 0.85, 0, -0.1), box(0.2, 0.12, 0.01, '#d62828', 0.95, 0.75, -0.1), box(0.04, 0.04, 0.012, '#ffd60a', 0.95, 0.79, -0.1)); // Cột cờ, lá cờ đỏ, ngôi sao vàng
+  return parts; // Trả về các khối
+} // Hết trường học
+
+function villa(d) { // Biệt thự 2x2: nhà 2 tầng, mái chóp, hồ bơi, vườn
+  const roof = paint(new THREE.ConeGeometry(0.95, 0.45, 4).rotateY(Math.PI / 4).translate(-0.15, 1.0, -0.25), d.roof); // Mái chóp lớn
+  const parts = [box(1.9, 0.02, 1.9, '#74c69d', 0, 0, 0), box(1.2, 0.78, 1.0, d.wall, -0.15, 0, -0.25), roof]; // Vườn cỏ, thân nhà 2 tầng, mái
+  for (const x of [-0.5, -0.15, 0.2]) parts.push(box(0.18, 0.2, 0.03, GLASS, x, 0.45, 0.26)); // Cửa sổ tầng 2
+  parts.push(box(0.6, 0.3, 0.03, GLASS, -0.35, 0.05, 0.26), box(0.2, 0.36, 0.03, DOOR, 0.2, 0, 0.26)); // Cửa kính lớn tầng 1 và cửa chính
+  parts.push(box(0.6, 0.06, 0.5, '#f1f1f1', 0.55, 0, 0.55), box(0.5, 0.065, 0.4, '#4cc9f0', 0.55, 0, 0.55)); // Thành hồ bơi trắng và mặt nước xanh
+  parts.push(...treeParts(-0.7, 0.65, 0.8), ...treeParts(0.75, -0.7, 0.8)); // 2 cây trong vườn
+  return parts; // Trả về các khối
+} // Hết biệt thự
+
+function office(d) { // Tháp văn phòng 2x2: toà nhà kính cao có sọc tầng
+  const H = 2.6, parts = [box(1.9, 0.03, 1.9, PAD, 0, 0, 0), box(1.3, H, 1.3, d.wall, 0, 0, 0)]; // Sân và thân tháp kính
+  for (let y = 0.3; y < H; y += 0.3) parts.push(box(1.33, 0.05, 1.33, '#f8f9fa', 0, y, 0)); // Các sọc trắng giữa các tầng
+  parts.push(box(1.36, 0.1, 1.36, d.roof, 0, H, 0), box(0.4, 0.25, 0.4, '#adb5bd', 0.2, H + 0.1, 0.2), cyl(0.015, 0.015, 0.4, 4, '#495057', -0.35, H + 0.1, -0.35)); // Mái, phòng máy trên nóc, cột ăng ten
+  parts.push(box(0.4, 0.3, 0.03, '#495057', 0, 0, 0.66)); // Sảnh ra vào
+  return parts; // Trả về các khối
+} // Hết tháp văn phòng
+
+const BUILDERS = { house, apartment, shop, power, tree, park, fire, solar, school, villa, office }; // Bảng chọn hàm dựng theo loại công trình
 export const makeBuildingMesh = (def) => bake(def.id, () => BUILDERS[def.kind](def)); // Tạo model cho 1 công trình theo dữ liệu
 
 export function makeRoadMesh(mask) { // Tạo ô đường; mask cho biết nối về hướng nào (1 Bắc, 2 Đông, 4 Nam, 8 Tây)
@@ -125,3 +182,23 @@ export function makeCar(i) { // Tạo 1 xe theo mẫu i, đầu xe hướng về
     return parts; // Trả về các khối
   }); // Hết dựng xe
 } // Hết hàm xe
+
+export function makeFlames(size, top) { // Ngọn lửa đặt lên nóc công trình đang cháy, top là độ cao nóc
+  const g = new THREE.Group(); // Nhóm chứa các ngọn lửa
+  const colors = ['#ff7b00', '#ffb703', '#e63946']; // Cam, vàng, đỏ
+  for (let i = 0; i < 3 + size * 2; i++) { // Công trình càng to càng nhiều ngọn lửa
+    const m = new THREE.Mesh(new THREE.ConeGeometry(0.16 + Math.random() * 0.1, 0.6 + Math.random() * 0.4, 5).translate(0, 0.3, 0), new THREE.MeshBasicMaterial({ color: colors[i % 3] })); // 1 ngọn lửa hình nón, màu sáng không bị bóng tối
+    m.position.set((Math.random() - 0.5) * size * 0.7, top * (0.5 + Math.random() * 0.5), (Math.random() - 0.5) * size * 0.7); // Rải ngẫu nhiên từ giữa thân lên tới nóc
+    g.add(m); // Thêm vào nhóm
+  } // Hết ngọn lửa
+  return g; // Trả về nhóm lửa
+} // Hết hàm lửa
+
+export function makeRain(count) { // Mưa: nhiều vạch mảnh rơi xuống
+  const pos = new Float32Array(count * 6); // Mỗi hạt mưa là 1 vạch có 2 điểm, mỗi điểm 3 số
+  for (let i = 0; i < count; i++) { const x = (Math.random() - 0.5) * 40, y = Math.random() * 60, z = (Math.random() - 0.5) * 40; pos.set([x, y, z, x - 0.1, y - 0.6, z], i * 6); } // Rải hạt mưa ngẫu nhiên trong hộp 40x60x40 (cao gấp đôi để rơi liên tục không bị hở)
+  const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)); // Hình chứa các vạch
+  const rain = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#e8f1f8', transparent: true, opacity: 0.8 })); // Vạch màu trắng xám trong suốt
+  rain.visible = false; // Ban đầu ẩn
+  return rain; // Trả về mưa
+} // Hết hàm mưa

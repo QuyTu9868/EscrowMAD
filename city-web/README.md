@@ -19,13 +19,19 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - **Cấp**: đủ dân thì lên cấp và mở công trình mới (cấp 2: 20 dân, cấp 3: 60, cấp 4: 150, cấp 5: 300).
 - **Mua đất**: chạm mảnh xám sát đất của bạn. Mảnh sau đắt hơn mảnh trước. Tối đa 100x100.
 - **Xoá**: hoàn lại 50% tiền.
+- **Nhiệm vụ**: ô vàng góc trái. Làm xong được thưởng tiền, rồi hiện nhiệm vụ tiếp theo.
+- **Công viên, trường học**: nhà ở gần chứa thêm 2 dân (mỗi loại tính 1 lần).
+- **Thảm hoạ** (từ cấp 2, 3 tới 6 phút 1 lần, nút "Thảm hoạ: Bật/Tắt"):
+  - Cháy nhà: chạm vào nhà đang cháy để dập (30 tiền). Không dập trong 20 giây thì sập, lửa có thể lan. Có Trạm cứu hoả trong vòng 10 ô thì tự dập sau 4 giây.
+  - Bão: 25 giây, điện còn 50%, thu nhập còn 70%.
+  - Động đất: phá 2 tới 5 ô đường, phải làm lại.
 - Game tự lưu 15 giây 1 lần và khi rời trang. Có nút Lưu và Ván mới.
 
 ## Các file (muốn sửa gì thì mở file nào)
 | File | Lo việc gì |
 |---|---|
-| `src/data/buildings.js` | **Số liệu cân bằng** (giá, dân, điện, cấp) và **danh sách công trình**. Thêm kiểu nhà mới: thêm 1 dòng ở đây. |
-| `src/state.js` | Luật chơi: đặt, xoá, làm đường, mua đất, thu tiền, lên cấp. |
+| `src/data/buildings.js` | **Số liệu cân bằng** (giá, dân, điện, cấp), **danh sách công trình**, **nhiệm vụ**, **thảm hoạ**. Thêm kiểu nhà mới hoặc nhiệm vụ mới: thêm 1 dòng ở đây. |
+| `src/state.js` | Luật chơi: đặt, xoá, làm đường, mua đất, thu tiền, lên cấp, nhiệm vụ, thảm hoạ. |
 | `src/models.js` | Hình dáng nhà, đường, 5 kiểu người, 6 kiểu xe (dựng bằng khối hộp, nón, trụ). Đổi màu, đổi dáng ở đây. |
 | `src/world.js` | Vẽ mặt đất, lưới ô, mảnh đất, ô sáng. |
 | `src/camera.js` | Camera: kéo 1 ngón, chụm 2 ngón, chuột. Góc nghiêng, giới hạn zoom ở đầu file. |
@@ -45,7 +51,34 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - CP7: mua mảnh 20x20 sát đất đã có, trần 100x100.
 - CP8: lưu và tải bằng localStorage, có lớp `cities`.
 - CP9: 5 cấp, mở khoá cửa hàng, nhà đỏ, chung cư, siêu thị.
+- CP11: 14 công trình. CP12: 16 nhiệm vụ. CP13: 3 thảm hoạ có nút bật tắt.
+- CP14: chờ PC, xem mục "Đóng gói app Android" bên dưới.
 - CP10: chưa làm GitHub Pages (sẽ làm công khai code). Tạm thời chơi qua link trang riêng tư trên claude.ai.
+
+## Đóng gói app Android (APK) trên PC
+Đã chạy thử các lệnh dưới đây trên máy cloud tới bước tạo project Android. Bước build APK cần Android SDK nên làm trên PC.
+
+**Chuẩn bị (1 lần):**
+1. Cài **Node.js bản 24 trở lên** (Capacitor 9 bắt buộc Node 24, Node 22 sẽ báo lỗi). Kiểm tra: `node -v`.
+2. Cài **Android Studio** bản mới nhất từ developer.android.com/studio. Mở lần đầu để nó tự tải Android SDK. Android Studio có sẵn Java 21 (Capacitor 9 cần Java 21).
+3. Trên điện thoại Poco: Cài đặt > Giới thiệu điện thoại > bấm 7 lần vào "Phiên bản MIUI/HyperOS" để bật chế độ nhà phát triển. Rồi vào Cài đặt bổ sung > Tuỳ chọn nhà phát triển > bật **Gỡ lỗi USB** và **Cài đặt qua USB**.
+
+**Đóng gói (trong PowerShell, thư mục `city-web`):**
+```
+npm install @capacitor/core @capacitor/cli @capacitor/android
+npx cap init "Thành phố nhỏ" com.thanhphonho.game --web-dir dist
+npm run build
+npx cap add android
+npx cap sync android
+```
+4. Khoá màn hình ngang: mở file `android/app/src/main/AndroidManifest.xml`, trong thẻ `<activity` thêm dòng `android:screenOrientation="sensorLandscape"`.
+5. Cắm điện thoại vào PC bằng cáp, trên điện thoại bấm "Cho phép gỡ lỗi USB".
+6. Chạy `npx cap run android` rồi chọn Poco X7 Pro trong danh sách: app được build và cài thẳng vào máy.
+   Hoặc `npx cap open android` để mở Android Studio, chọn Build > Build App Bundle(s) / APK(s) > Build APK(s). File APK nằm ở `android/app/build/outputs/apk/debug/app-debug.apk`, chép sang điện thoại rồi bấm cài (cho phép cài từ nguồn không rõ).
+
+**Mỗi lần sửa game:** `npm run build` rồi `npx cap sync android`, sau đó chạy lại bước 6.
+
+Lưu ý: save của app và save trên trình duyệt là 2 nơi riêng, không dùng chung.
 
 ## Việc nên làm tiếp
 - Khi thành phố rất lớn (hàng nghìn công trình), máy yếu có thể chậm. Cách sửa: gộp các công trình cùng loại bằng InstancedMesh.

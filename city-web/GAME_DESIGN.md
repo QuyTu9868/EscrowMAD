@@ -18,8 +18,10 @@
 - Kích thước công trình: đường 1x1, nhà 1x1, cửa hàng 2x2, nhà máy điện 3x3.
 - Người dân đi loanh quanh: 4-5 model.
 - Save chừa sẵn lớp `cities` để sau thêm thành phố thứ hai.
-- Số loại nhà: chơi tới đâu thêm tới đó.
+- Số loại nhà: chơi tới đâu thêm tới đó. Hiện có 14 công trình (xem `src/data/buildings.js`).
+- Nhiệm vụ: chuỗi 16 nhiệm vụ nối tiếp, có thưởng tiền (quyết 12/2026).
+- Thảm hoạ (quyết 12/2026, người làm yêu cầu): cháy nhà, bão, động đất. Từ cấp 2, 3 tới 6 phút 1 lần, có nút Bật/Tắt. Trạm cứu hoả tự dập lửa trong bán kính 10 ô.
+- Đóng gói app Android: dùng Capacitor, build trên PC (cách B, quyết 12/2026).
 
 ## Hoãn lại (chưa làm ở bản 1)
 - Minigame: thêm dần về sau.
-- Event thảm hoạ (bão, cháy nhà): quyết sau khi chơi thử bản 1.

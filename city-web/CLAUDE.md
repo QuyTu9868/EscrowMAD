@@ -34,6 +34,10 @@ Mỗi checkpoint xong phải: chạy được trên điện thoại, có checkli
 - [ ] CP8 - Lưu và tải game (localStorage), save có sẵn lớp `cities`.
 - [ ] CP9 - Tiến trình: lên cấp thành phố, mở khoá kiến trúc mới.
 - [ ] CP10 - Đưa lên web miễn phí (ví dụ GitHub Pages) để chơi trên điện thoại không cần PC.
+- [ ] CP11 - Thêm công trình (tổng 14): cây, nhà gỗ, công viên, trạm cứu hoả, điện mặt trời, trường học, biệt thự, tháp văn phòng.
+- [ ] CP12 - Hệ thống nhiệm vụ: chuỗi nhiệm vụ có thanh tiến độ và thưởng.
+- [ ] CP13 - Thảm hoạ: cháy nhà (lan, dập tay, trạm cứu hoả), bão, động đất. Có nút Bật/Tắt.
+- [ ] CP14 - Đóng gói APK Android bằng Capacitor trên PC, cài vào Poco X7 Pro.
 
 ## File tham chiếu
 - `GAME_DESIGN.md`: các quyết định thiết kế đã chốt, số liệu, style. Mở lại khi phân vân.
