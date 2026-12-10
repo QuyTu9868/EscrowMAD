@@ -3,7 +3,7 @@ import * as THREE from 'three'; // Thư viện vẽ 3D
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; // Hàm gộp nhiều khối thành 1 cho điện thoại vẽ nhanh
 import { MAP_SIZE, CAP_START, CAP_SIZE, PLOT, HWY_Z0, HWY_Z1, riverX, RIVER_HALF, key } from './state.js'; // Hằng số bản đồ, đường đi của sông
 import { snowyMaterial, treeMaterial, waterMaterial, fallMaterial } from './look.js'; // Chất liệu có tuyết, cây lắc theo gió, nước gợn sóng, thác chảy
-import { plainBaked, poolMaterial, hwyLampGeo, poolGeo, mbox as box } from './models.js'; // Chất liệu có đèn sáng ban đêm, vầng sáng đèn, mẫu đèn cao tốc, hàm khối hộp
+import { plainBaked, poolMaterial, hwyLampGeo, poolGeo, mbox as box, blendModel } from './models.js'; // Chất liệu có đèn sáng ban đêm, vầng sáng đèn, mẫu đèn cao tốc, hàm khối hộp
 
 const HALF = MAP_SIZE / 2; // Nửa bản đồ (250): ô số 250 nằm ở tâm thế giới 3D
 const CAP_HALF = CAP_SIZE / 2; // Nửa vùng chơi 100x100 (50 đơn vị quanh tâm)
@@ -153,10 +153,34 @@ function treeGeo(kind) { // Dựng 1 mẫu cây (gốc ở y = 0, cao khoảng 1
   return mergeGeometries([trunk, colorGeo(toned(new THREE.IcosahedronGeometry(0.45, 0).translate(0, 0.75, 0)), '#4f9a3f')]); // Cây tán tròn: khối 20 mặt màu xanh lá
 } // Hết mẫu cây
 
+function decorateWater(rand, add) { // Rải đồ trang trí theo đúng đường cong của sông và quanh hồ (kind: 4-6 đá, 7 lau sậy, 8 lá sen)
+  const plotOf = (x, z) => (Math.max(Math.abs(x), Math.abs(z)) < CAP_HALF ? key(Math.floor((x + HALF - CAP_START) / PLOT), Math.floor((z + HALF - CAP_START) / PLOT)) : null); // Trong vùng chơi thì gắn với mảnh đất (mua đất thì ẩn đi để làm cầu không vướng)
+  const ok = (z) => Math.abs(z - HWY_MID) > 2.6 && Math.abs(z - RAIL_Z) > 2.2 && z > WF_Z + 1.5; // Không đặt dưới cầu cao tốc, cầu đường sắt, hay trên thác
+  for (let z = RIVER_TOP - HALF + 1; z < RIVER_END - HALF - 1; z += 0.6) { // Dọc theo sông, cứ 0,6 đơn vị xét 1 lần
+    if (!ok(z)) continue; // Chỗ có cầu thì bỏ
+    const cx = riverWorldX(z); // Tâm sông tại đây
+    for (const side of [-1, 1]) { // 2 bờ
+      const r = rand(), x = (d) => cx + side * d; // Số ngẫu nhiên, hàm lấy toạ độ cách tâm d
+      if (r < 0.22) { const px = x(1.5 + rand() * 0.45); add(px, z, plotOf(px, z), 0, 4 + Math.floor(rand() * 3), 0.7 + rand() * 0.8); } // Đá ở mép nước
+      else if (r < 0.42) { const px = x(1.85 + rand() * 0.5); add(px, z, plotOf(px, z), 0, 7, 0.8 + rand() * 0.5); } // Khóm lau sậy trên bãi cát
+      else if (r < 0.48) { const px = x(0.8 + rand() * 0.6); add(px, z, plotOf(px, z), 0.025, 8, 0.7 + rand() * 0.6); } // Lá sen gần bờ (nước lặng), nổi trên mặt nước
+    } // Hết 2 bờ
+  } // Hết dọc sông
+  for (const l of LAKES) for (let a = 0; a < Math.PI * 2; a += 0.12) { // Vòng quanh mỗi hồ
+    const r = rand(), ca = Math.cos(a), sa = Math.sin(a), at = (k) => [l.x + ca * l.rx * k, l.z + sa * l.rz * k]; // Số ngẫu nhiên, hàm lấy điểm trên vòng tỉ lệ k
+    if (r < 0.25) { const [px, pz] = at(1.06); add(px, pz, plotOf(px, pz), 0, 7, 0.8 + rand() * 0.5); } // Lau sậy quanh mép hồ
+    else if (r < 0.4) { const [px, pz] = at(1.0); add(px, pz, plotOf(px, pz), 0, 4 + Math.floor(rand() * 3), 0.8 + rand() * 0.8); } // Đá mép hồ
+    else if (r < 0.6) { const [px, pz] = at(0.75 + rand() * 0.15); add(px, pz, plotOf(px, pz), 0.025, 8, 0.8 + rand() * 0.7); } // Lá sen trong hồ, nổi trên mặt nước
+  } // Hết quanh hồ
+} // Hết trang trí sông hồ
+
 function makeForest() { // Rừng cây: trên mảnh đất chưa mua và vùng quanh thành phố tới chân núi
-  const rand = rng(42), list = [[], []]; // Số ngẫu nhiên cố định, danh sách cây theo 2 mẫu
+  const rand = rng(42), blender = !!blendModel('tree_pine'); // Số ngẫu nhiên cố định, có model cây Blender chưa
+  const KINDS = blender ? [['tree_pine', false], ['tree_broad', true], ['tree_birch', true], ['tree_bush', true], ['rock0', false], ['rock1', false], ['rock2', false], ['reeds', false], ['lily', false]] : [[0, false], [1, true]]; // Các mẫu: tên model Blender (hoặc mẫu cũ dựng bằng code) và có đổi màu lá theo mùa không
+  const list = KINDS.map(() => []); // Danh sách bản sao theo từng mẫu
   const keep = openGround; // Không mọc trên sông, hồ, cao tốc, đường ray, trước cửa hầm
-  const add = (x, z, plot, y) => { const kind = rand() < (plot ? 0.45 : 0.62) ? 0 : 1, s = 0.85 + rand() * 0.75; list[kind].push({ x, z, y, s, r: rand() * 6.3, plot, tint: 0.85 + rand() * 0.3 }); }; // Thêm 1 cây: chọn mẫu, cỡ, góc xoay, độ đậm, ghi mảnh đất chứa nó
+  const pick = (plot) => { if (rand() < (plot ? 0.45 : 0.62)) return 0; if (!blender) return 1; const r = rand(); return r < 0.6 ? 1 : r < 0.85 ? 2 : 3; }; // Chọn loại cây: thông hoặc cây lá (bản Blender chia thêm bạch dương và bụi cây)
+  const add = (x, z, plot, y, kind = pick(plot), s = 0.85 + rand() * 0.75) => { list[kind].push({ x, z, y, s, r: rand() * 6.3, plot, tint: 0.85 + rand() * 0.3 }); }; // Thêm 1 cây: chọn mẫu, cỡ, góc xoay, độ đậm, ghi mảnh đất chứa nó
   for (let x = -CAP_HALF + 0.8; x < CAP_HALF; x += 1.6) for (let z = -CAP_HALF + 0.8; z < CAP_HALF; z += 1.6) { // Lưới 1,6 trong vùng chơi
     const px = x + (rand() - 0.5) * 1.2, pz = z + (rand() - 0.5) * 1.2; // Lệch ngẫu nhiên cho tự nhiên
     if (rand() > 0.72 || !keep(px, pz) || fbm(px / 9 + 30, pz / 9) < 0.3) continue; // Bỏ bớt cho thưa, chừa trảng cỏ
@@ -169,9 +193,11 @@ function makeForest() { // Rừng cây: trên mảnh đất chưa mua và vùng 
     const y = heightAt(px, pz); if (y > 12 || fbm(px / 14, pz / 14 + 50) < 0.28) continue; // Quá cao (trên đường giới hạn cây) hoặc trảng cỏ thì không mọc
     add(px, pz, null, y - 0.03); // Thêm cây ở đúng độ cao sườn núi
   } // Hết rừng ngoài
-  const mats = [treeMaterial(false), treeMaterial(true)], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); // Chất liệu cây thông và cây tán tròn, biến tạm
-  const meshes = list.map((trees, kind) => { // Mỗi mẫu cây là 1 InstancedMesh (vẽ hàng nghìn bản sao trong 1 lần)
-    const im = new THREE.InstancedMesh(treeGeo(kind), mats[kind], trees.length); // Tạo khối bản sao
+  if (blender) decorateWater(rand, add); // Đá, lau sậy dọc bờ sông và hồ, lá sen trên mặt nước
+  const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); // Biến tạm
+  const meshes = list.map((trees, kind) => { // Mỗi mẫu là 1 InstancedMesh (vẽ hàng nghìn bản sao trong 1 lần)
+    const [name, leafy] = KINDS[kind], bm = blender && blendModel(name); // Tên mẫu, có đổi màu lá không, model Blender
+    const im = new THREE.InstancedMesh(bm ? bm.geo : treeGeo(name), treeMaterial(leafy, bm ? bm.map : null), trees.length); // Tạo khối bản sao (cây, đá, lau đều lắc nhẹ theo gió, phủ tuyết mùa đông)
     trees.forEach((t, i) => { t.m = new THREE.Matrix4().compose(new THREE.Vector3(t.x, t.y, t.z), q.setFromAxisAngle(up, t.r), new THREE.Vector3(t.s, t.s * (0.9 + t.tint * 0.2), t.s)); im.setMatrixAt(i, t.m); im.setColorAt(i, c.setScalar(t.tint)); }); // Đặt vị trí, góc, cỡ và độ đậm từng cây
     return im; // Trả về khối cây
   }); // Hết tạo khối
@@ -179,7 +205,7 @@ function makeForest() { // Rừng cây: trên mảnh đất chưa mua và vùng 
   function setOwned(plots) { // Ẩn cây trên các mảnh đất đã mua, hiện lại cây trên mảnh chưa mua
     meshes.forEach((im, kind) => { list[kind].forEach((t, i) => { if (t.plot) im.setMatrixAt(i, plots.has(t.plot) ? hidden : t.m); }); im.instanceMatrix.needsUpdate = true; }); // Cập nhật từng cây có gắn mảnh đất
   } // Hết ẩn hiện
-  return { meshes, setOwned, count: list[0].length + list[1].length }; // Khối cây, hàm ẩn hiện, tổng số cây
+  return { meshes, setOwned, count: list[0].length + list[1].length + (blender ? list[2].length + list[3].length : 0) }; // Khối cây, hàm ẩn hiện, tổng số cây
 } // Hết rừng
 
 export function createScenery(scene) { // Thêm toàn bộ cảnh quanh thành phố vào sân khấu

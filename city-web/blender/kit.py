@@ -162,8 +162,12 @@ def join(objs, name):  # Gộp nhiều khối thành 1 khối
 
 
 def bake_and_export(path, tex=1024, samples=96, pivots=None):  # Nướng bóng khuất vào ảnh màu rồi xuất file .glb; pivots = khớp xoay của từng bộ phận tách riêng
-    body = join(PARTS, 'body')  # Gộp toàn bộ thân nhà
-    glass = join(GLASS, 'glass') if GLASS else None  # Gộp toàn bộ kính
+    for o in GLASS: o.vertex_groups.new(name='glow').add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')  # Đánh dấu các đỉnh kính và đèn (sáng ban đêm)
+    body = join(PARTS + GLASS, 'body')  # Gộp thân và kính thành 1 khối (kính cũng được nướng bóng)
+    glass = None  # Không còn khối kính riêng
+    mark = body.data.color_attributes.new('mark', 'BYTE_COLOR', 'POINT')  # Lớp màu đánh dấu: trắng = thân, đen = kính hoặc đèn
+    gi = body.vertex_groups['glow'].index if 'glow' in body.vertex_groups else -1  # Số thứ tự nhóm đánh dấu kính
+    for v in body.data.vertices: mark.data[v.index].color = (0, 0, 0, 1) if any(g.group == gi for g in v.groups) else (1, 1, 1, 1)  # Tô màu đánh dấu cho từng đỉnh
     bpy.ops.object.select_all(action='DESELECT'); body.select_set(True); bpy.context.view_layer.objects.active = body  # Chỉ chọn thân
     uv = body.data.uv_layers.new(name='bake')  # Tạo lớp toạ độ ảnh mới để trải phẳng bề mặt
     body.data.uv_layers.active = uv  # Dùng lớp mới
@@ -198,4 +202,4 @@ def bake_and_export(path, tex=1024, samples=96, pivots=None):  # Nướng bóng 
         bpy.context.scene.cursor.location = (px, -pz, py)  # Đặt con trỏ tại khớp (vai hoặc hông)
         bpy.ops.object.origin_set(type='ORIGIN_CURSOR')  # Dời gốc xoay của bộ phận về khớp
     bpy.ops.object.select_all(action='SELECT')  # Chọn tất cả để xuất
-    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_image_format='JPEG', export_jpeg_quality=88)  # Xuất file .glb (ảnh nén JPEG cho nhẹ)
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_image_format='JPEG', export_jpeg_quality=88, export_vertex_color='NAME', export_vertex_color_name='mark')  # Xuất file .glb (ảnh nén JPEG cho nhẹ)

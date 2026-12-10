@@ -96,7 +96,7 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
     return new THREE.Vector3(m.position.x, g.boundingBox.max.y, m.position.z); // Tâm công trình, độ cao bằng nóc
   } // Hết hàm nóc
   function removeBuilding(b) { const m = buildingMeshes.get(b.id); if (m) { buildingLayer.remove(m); buildingMeshes.delete(b.id); } } // Xoá model công trình
-  function setCarOut(b, out) { const m = buildingMeshes.get(b.id); if (m) m.geometry = makeBuildingMesh(b.def, out).geometry; } // Đổi model nhà sang bản có hoặc không có xe đậu (xe nhà đang chạy ngoài đường)
+  function setCarOut(b, out) { const m = buildingMeshes.get(b.id); if (m) { const n = makeBuildingMesh(b.def, out); m.geometry = n.geometry; m.material = n.material; } } // Đổi model nhà sang bản có hoặc không có xe đậu (xe nhà đang chạy ngoài đường)
   function setRotation(b) { const m = buildingMeshes.get(b.id); if (m) m.rotation.y = b.rot; } // Cập nhật hướng mặt tiền
 
   function rebuildAll(city) { // Vẽ lại toàn bộ (khi tải save hoặc chơi ván mới)

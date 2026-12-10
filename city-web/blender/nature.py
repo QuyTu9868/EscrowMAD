@@ -5,7 +5,8 @@ sys.path.insert(0, os.path.dirname(__file__))  # Cho phép nạp kit.py cùng th
 import bpy  # Điều khiển Blender
 from kit import reset, cyl, ball, smooth, place, bevel, bake_and_export, lin, PARTS  # Công cụ dựng khối
 
-OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'models')  # Thư mục xuất model
+OUT = os.path.join(os.path.dirname(__file__), '..', 'src', 'models')  # Thư mục xuất model
+ONLY = sys.argv[1:]  # Chỉ xuất các model được nêu tên (không nêu thì xuất hết)
 
 
 def cone(r, h, color, x=0, y=0, z=0, n=7, r2=0.0, tilt=0.0):  # Khối nón (tầng lá thông), r2 = bán kính đỉnh
@@ -47,62 +48,37 @@ def bush(s=1.0):  # Bụi cây thấp 3 khối
         smooth(lumpy(r * s, ('#3f8f3a', '#4c9c42', '#368233')[k], x * s, 0, z * s, amount=0.12, sub=2, sy=0.75, seed=20 + k))  # Bụi tròn dẹt
 
 
-def paint_faces(o):  # Tô màu từng mặt núi theo độ cao và độ dốc (kiểu low-poly: mỗi mặt 1 màu)
-    col = o.data.color_attributes.new('col', 'BYTE_COLOR', 'CORNER')  # Lớp màu gắn vào từng góc của mặt
-    rnd = random.Random(9)  # Ngẫu nhiên cố định để màu đá loang nhẹ
-    for f in o.data.polygons:  # Mỗi mặt tam giác của núi
-        h, up = f.center.z, f.normal.z  # Độ cao tâm mặt và độ hướng lên trời (1 = phẳng, 0 = vách đứng)
-        if h > 17 + rnd.uniform(-2, 2) and up > 0.45: c = '#f8f9fa'  # Cao và không quá dốc: tuyết đọng
-        elif up < 0.72 or h > 10 + rnd.uniform(-2, 2): c = rnd.choice(('#8a8178', '#968d83', '#7d756d'))  # Dốc hoặc cao: đá xám loang
-        else: c = rnd.choice(('#5e8a43', '#6a9a4a', '#668f45'))  # Thấp và thoải: cỏ
-        v = lin(c)  # Đổi sang màu tuyến tính
-        for li in f.loop_indices: col.data[li].color = v  # Gán màu cho mọi góc của mặt
-    m = bpy.data.materials.new('faces'); m.use_nodes = True; nt = m.node_tree  # Vật liệu mới
-    a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'col'  # Nút đọc lớp màu vừa tô
-    nt.links.new(a.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color'])  # Màu ra vật liệu
-    o.data.materials.append(m); PARTS.append(o)  # Gắn vào khối và đưa vào danh sách thân
+def rock(i):  # 1 hòn đá góc cạnh mặt phẳng (3 kiểu khác nhau)
+    lumpy((0.2, 0.15, 0.24)[i], ('#9c948a', '#868e96', '#adb5bd')[i], 0, -0.03, 0, amount=0.14, sub=1, sy=(0.7, 0.9, 0.55)[i], seed=40 + i)  # Hòn đá dẹt sần
 
 
-def mountain():  # Ngọn núi đá: khối cầu chia nhỏ, bị đẩy nhấp nhô bằng nhiễu, mặt gãy khúc low-poly
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=48, y_subdivisions=48, size=34)  # Lưới vuông 34 x 34 đơn vị
-    o = bpy.context.object  # Lưới vừa tạo
-    for v in o.data.vertices:  # Mỗi đỉnh của lưới
-        x, y = v.co.x, v.co.y  # Vị trí ngang
-        d = math.hypot(x / 15, y / 13)  # Khoảng cách tới tâm (hơi dẹt)
-        ridge = 1 - abs(math.sin(x * 0.35 + math.cos(y * 0.3) * 2))  # Các sống núi nhọn
-        v.co.z = max(0, 1 - d) ** 1.4 * (22 + 6 * ridge) + max(0, 1 - d) * 3 * math.sin(x * 0.9) * math.cos(y * 0.8)  # Độ cao: cao ở giữa, thấp dần ra mép, có gờ đá
-    tex = bpy.data.textures.new('rock', 'VORONOI'); tex.noise_scale = 3.0  # Nhiễu dạng ô đá để mặt núi lởm chởm
-    m = o.modifiers.new('rock', 'DISPLACE'); m.texture = tex; m.strength = 0.9  # Đẩy mặt núi theo nhiễu đá
-    o.modifiers.new('dec', 'DECIMATE').ratio = 0.5  # Gộp bớt mặt cho nhẹ và gãy khúc kiểu low-poly
-    bpy.context.view_layer.objects.active = o  # Chọn núi
-    for mm in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=mm.name)  # Chốt
-    o.vertex_groups.new(name='body').add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')  # Đánh dấu thuộc thân
-    paint_faces(o)  # Cỏ chân núi, đá xám ở vách dốc, tuyết trên đỉnh
-    random.seed(3)  # Cố định ngẫu nhiên
-    for _ in range(40):  # Rừng thông nhỏ ở chân núi
-        a, r = random.uniform(0, 6.3), random.uniform(10, 15)  # Góc và bán kính quanh núi
-        x, zz = math.cos(a) * r, math.sin(a) * r * 0.85  # Vị trí cây
-        h = max(0, 1 - math.hypot(x / 15, zz / 13)) ** 1.4 * 22  # Độ cao mặt núi tại đó (ước lượng)
-        if h < 5: cone(0.6, 1.6, '#2f6b3a', x, h - 0.2, -zz, n=6)  # Chỉ mọc ở chỗ thấp
+def reeds():  # 1 khóm lau sậy 5 cọng, vài cọng có bông nâu
+    random.seed(11)  # Cố định ngẫu nhiên
+    for k in range(5):  # 5 cọng
+        x, z = random.uniform(-0.08, 0.08), random.uniform(-0.08, 0.08)  # Vị trí cọng trong khóm
+        h = random.uniform(0.35, 0.55)  # Chiều cao cọng
+        cone(0.018, h, '#7d9b45', x, 0, z, n=4, tilt=random.uniform(-0.2, 0.2))  # Cọng lau
+        if k % 2 == 0: cyl(0.02, 0.09, '#8a5a2b', x, h - 0.12, z, n=5, bev=0)  # Bông lau nâu
 
 
-def riverbank():  # 1 đoạn bờ sông dài 6: dải đất bờ, đá cuội, lau sậy, lá sen nổi
-    random.seed(5)  # Cố định ngẫu nhiên
-    for side in (-1, 1):  # 2 bờ
-        for i in range(9):  # Đá cuội dọc bờ
-            x = -3 + i * 0.75 + random.uniform(-0.2, 0.2)  # Dọc theo sông
-            lumpy(random.uniform(0.12, 0.24), random.choice(('#9c948a', '#868e96', '#adb5bd')), x, -0.03, side * random.uniform(1.55, 1.95), amount=0.12, sub=1, sy=0.7, seed=i + side * 50)  # Hòn đá góc cạnh mặt phẳng (kiểu low-poly) nằm ở mép nước
-        for i in range(14):  # Lau sậy mọc thành khóm
-            x = -3 + random.uniform(0, 6); z = side * random.uniform(1.75, 2.25)  # Vị trí khóm (trên bãi cát sát nước)
-            cone(0.018, random.uniform(0.35, 0.55), '#7d9b45', x, 0, z, n=4, tilt=random.uniform(-0.25, 0.25))  # Cọng lau
-            cyl(0.02, 0.09, '#8a5a2b', x, 0.4, z, n=5, bev=0) if random.random() < 0.4 else None  # Bông lau nâu trên đỉnh
-    for i in range(7):  # Lá sen nổi trên mặt nước
-        x, z = random.uniform(-2.5, 2.5), random.choice((-1, 1)) * random.uniform(0.9, 1.4)  # Vị trí lá (gần bờ, nước lặng)
-        cyl(random.uniform(0.1, 0.18), 0.01, '#3f8f3a', x, 0.014, z, n=10, bev=0)  # Lá sen tròn dẹt
-        if random.random() < 0.4: smooth(ball(0.035, '#f783ac', x + 0.03, 0.024, z, sub=1))  # Hoa sen hồng
+def lily():  # Lá sen nổi có hoa hồng
+    cyl(0.15, 0.01, '#3f8f3a', 0, 0, 0, n=10, bev=0)  # Lá sen tròn dẹt
+    smooth(ball(0.035, '#f783ac', 0.03, 0.01, 0, sub=1))  # Hoa sen
+
+
+def puff():  # Cục khói tròn mềm (game tô màu xám hoặc trắng và làm trong suốt)
+    smooth(lumpy(1.0, '#ffffff', 0, -1.0, 0, amount=0.12, sub=2, seed=60))  # Cầu sần nhẹ, tâm ở gốc
+
+
+def cloud(i):  # Đám mây bồng bềnh: 5-7 cục tròn mềm nối nhau theo chiều ngang, đáy phẳng
+    rnd = random.Random(70 + i); n = 5 + i  # Ngẫu nhiên riêng mỗi mẫu, số cục
+    for k in range(n):  # Mỗi cục mây
+        r = rnd.uniform(1.6, 3.0) * (1.25 if 0 < k < n - 1 else 0.85)  # Cục giữa to, 2 đầu nhỏ
+        smooth(lumpy(r, '#ffffff', (k - (n - 1) / 2) * 1.9 + rnd.uniform(-0.4, 0.4), -r * 0.45, rnd.uniform(-1.2, 1.2), amount=0.08, sub=2, sy=0.75, seed=80 + k + i * 10))  # Cục tròn hơi dẹt
 
 
 def export(name, build, tex=256, samples=48):  # Dựng, nướng bóng và xuất 1 model
+    if ONLY and name not in ONLY: return  # Không nằm trong danh sách cần xuất thì bỏ qua
     reset(); random.seed(1)  # Cảnh trống, cố định ngẫu nhiên
     build()  # Vẽ các khối
     bake_and_export(os.path.join(OUT, name + '.glb'), tex=tex, samples=samples)  # Nướng và xuất
@@ -111,6 +87,8 @@ def export(name, build, tex=256, samples=48):  # Dựng, nướng bóng và xu�
 
 if __name__ == '__main__':  # Khi chạy trực tiếp
     os.makedirs(OUT, exist_ok=True)  # Tạo thư mục xuất
-    for n, f in (('tree_pine', pine), ('tree_broad', broad), ('tree_birch', birch), ('tree_bush', bush)): export(n, f, tex=512)  # 4 loại cây
-    export('mountain', mountain, tex=1024, samples=32)  # Ngọn núi
-    export('riverbank', riverbank, tex=512, samples=32)  # Đoạn bờ sông
+    for n, f in (('tree_pine', pine), ('tree_broad', broad), ('tree_birch', birch), ('tree_bush', bush)): export(n, f, tex=512)  # 4 loại cây rừng
+    for i in range(3): export('rock%d' % i, lambda i=i: rock(i))  # 3 kiểu đá bờ sông
+    export('reeds', reeds); export('lily', lily)  # Khóm lau sậy, lá sen
+    export('puff', puff, tex=64, samples=8)  # Cục khói (chỉ dùng hình dáng)
+    for i in range(3): export('cloud%d' % i, lambda i=i: cloud(i), tex=64, samples=8)  # 3 mẫu mây (chỉ dùng hình dáng)

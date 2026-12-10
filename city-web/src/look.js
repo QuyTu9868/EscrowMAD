@@ -27,8 +27,8 @@ export function snowyMaterial(mat, key) { // Gắn tuyết phủ cho 1 chất li
   return mat; // Trả về chất liệu
 } // Hết gắn tuyết
 
-export function treeMaterial(leafy) { // Chất liệu cây: lắc theo gió, phủ tuyết, cây tán tròn đổi màu lá theo mùa (cây thông thì không)
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); // Màu theo đỉnh, mặt phẳng low-poly
+export function treeMaterial(leafy, map = null) { // Chất liệu cây: lắc theo gió, phủ tuyết, cây tán tròn đổi màu lá theo mùa (cây thông thì không); map = ảnh màu nướng từ Blender
+  const mat = new THREE.MeshLambertMaterial(map ? { map } : { vertexColors: true, flatShading: true }); // Có ảnh Blender thì lấy màu từ ảnh, không thì màu theo đỉnh kiểu cũ
   mat.onBeforeCompile = (sh) => { // Sửa chương trình vẽ
     addSnow(sh); sh.uniforms.uTime = U.time; sh.uniforms.uWind = U.wind; // Tuyết, thời gian, gió
     Object.assign(sh.uniforms, { uLeaf: U.leaf, uLeaf2: U.leaf2, uLeafAmt: U.leafAmt, uLeafCut: U.leafCut }); // Màu lá theo mùa

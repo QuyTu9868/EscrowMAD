@@ -36,9 +36,28 @@ const box = (w, h, d, color, x, y, z) => paint(new THREE.BoxGeometry(w, h, d).tr
 const cyl = (rt, rb, h, seg, color, x, y, z) => paint(new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y + h / 2, z), color); // Khối trụ, đáy đặt ở độ cao y
 const wheel = (x, z) => paint(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 8).rotateX(Math.PI / 2).translate(x, 0.055, z), '#222222'); // Bánh xe: trụ dẹt nằm ngang, màu đen
 
-function bake(name, build, material = bakedMaterial) { // Gộp các khối thành 1 model, có lưu lại để dùng chung
-  if (!geoCache.has(name)) geoCache.set(name, mergeGeometries(build())); // Chưa có trong kho thì dựng và gộp
-  return new THREE.Mesh(geoCache.get(name), material); // Tạo vật thể mới dùng khối trong kho
+const blend = new Map(); // Model vẽ bằng Blender đã tải: tên -> { geo: lưới, map: ảnh màu đã nướng bóng }
+const texMats = new Map(); // Kho chất liệu có ảnh màu, theo chất liệu gốc và ảnh
+function texMat(base, map) { // Chất liệu giống chất liệu gốc (đèn đêm, tuyết) nhưng lấy màu từ ảnh nướng của Blender
+  const k = base.uuid + map.uuid; // Khoá tra kho
+  if (!texMats.has(k)) { const m = new THREE.MeshLambertMaterial({ map }); m.onBeforeCompile = base.onBeforeCompile; const key = base.customProgramCacheKey(); m.customProgramCacheKey = () => key + '-tex'; texMats.set(k, m); } // Chưa có thì tạo: dùng chung phần sửa chương trình vẽ của chất liệu gốc
+  return texMats.get(k); // Trả về chất liệu
+} // Hết chất liệu ảnh
+export function addBlend(name, scene) { // Nhận 1 model Blender đã tải, đổi thành lưới dùng được trong game
+  let mesh = null; scene.updateMatrixWorld(true); scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); // Lấy khối lưới đầu tiên trong file
+  if (!mesh) return; // File rỗng thì bỏ qua
+  const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), c = geo.attributes.color, n = geo.attributes.position.count, glow = new Float32Array(n); // Sao chép lưới về đúng vị trí, đọc lớp màu đánh dấu
+  if (c) for (let i = 0; i < n; i++) glow[i] = c.getX(i) < 0.5 ? 1 : 0; // Màu đánh dấu đen = kính hoặc đèn (sáng ban đêm), trắng = thân
+  geo.deleteAttribute('color'); geo.setAttribute('glow', new THREE.BufferAttribute(glow, 1)); // Bỏ lớp màu đánh dấu, thay bằng cờ sáng ban đêm
+  blend.set(name, { geo, map: mesh.material.map }); // Lưu vào kho
+} // Hết nhận model
+
+export const blendModel = (name) => blend.get(name); // Lấy model Blender theo tên (lưới và ảnh màu), chưa có thì trả về undefined
+
+function bake(name, build, material = bakedMaterial) { // Gộp các khối thành 1 model, có lưu lại để dùng chung; có bản Blender thì dùng bản Blender
+  if (!geoCache.has(name)) { const parts = build(); if (globalThis.__dumpParts) globalThis.__dumpParts(name, parts); geoCache.set(name, blend.get(fileName(name)) || { geo: mergeGeometries(parts) }); } // Chưa có trong kho thì dựng (lúc xuất cho Blender thì ghi lại các khối)
+  const c = geoCache.get(name); // Lấy từ kho
+  return new THREE.Mesh(c.geo, c.map ? texMat(material, c.map) : material); // Tạo vật thể mới dùng khối trong kho
 } // Hết hàm gộp
 
 const GLASS = '#cfe8ff', DOOR = '#6b4226', PAD = '#d6ccc2'; // Màu kính, cửa gỗ, nền gạch dùng chung
@@ -165,10 +184,11 @@ const win = (w, h, x, y, z) => box(w, h, 0.014, GLASS, x, y, z); // Cửa sổ k
 const swin = (w, h, x, y, z) => box(0.014, h, w, GLASS, x, y, z); // Cửa sổ kính ở mặt hông
 const bush = (x, z, r, color = '#2f9e44') => paint(new THREE.SphereGeometry(r, 6, 4).translate(x, r * 0.8, z), color); // Bụi cây tròn
 const tilt = (w, h, d, color, x, y, z, ax) => paint(new THREE.BoxGeometry(w, h, d).rotateX(ax).translate(x, y, z), color); // Tấm nghiêng (mái hiên, tấm pin), toạ độ là tâm tấm
+const CAR_SCALE = 0.7; // Xe nhỏ lại 30% cho cân với nhà và người
 function car(x, z, color, rot = 0) { // Xe hơi nhỏ đậu tại (x, z); rot = góc xoay (Math.PI / 2 là đầu xe quay ra đường)
   const parts = [box(0.3, 0.07, 0.15, color, 0, 0.03, 0), box(0.16, 0.06, 0.13, '#a5d8ff', -0.02, 0.1, 0), box(0.17, 0.014, 0.136, color, -0.02, 0.16, 0)]; // Thân xe, kính xe, nóc xe
   for (const [a, b] of [[-0.1, -0.07], [0.1, -0.07], [-0.1, 0.07], [0.1, 0.07]]) parts.push(paint(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 8).rotateX(Math.PI / 2).translate(a, 0.035, b), '#222222')); // 4 bánh xe
-  return parts.map((g) => g.rotateY(rot).translate(x, 0, z)); // Xoay rồi đặt xe vào chỗ
+  return parts.map((g) => g.scale(CAR_SCALE, CAR_SCALE, CAR_SCALE).rotateY(rot).translate(x, 0, z)); // Thu nhỏ, xoay rồi đặt xe vào chỗ
 } // Hết xe hơi
 function palm(x, z, s = 1) { // Cây cọ: thân mảnh và 6 tàu lá xoè
   const parts = [cyl(0.025 * s, 0.04 * s, 0.6 * s, 5, '#8d6e4a', x, 0, z)]; // Thân cây
@@ -355,7 +375,7 @@ function mallNew(d) { // Trung tâm thương mại: khối lớn có sọc màu,
   return p; // Trả về các khối
 } // Hết trung tâm thương mại
 
-export const HOME_CARS = { house_blue: [0.3, 0.3, '#e63946'], house_orange: [0.32, 0.05, '#1c7ed6'], house_red: [0.47, 0.45, '#f8f9fa'], villa: [0.62, 0.3, '#212529'] }; // Nhà có xe riêng: chỗ đậu (x, z trên model) và màu xe; xe thỉnh thoảng lùi ra đường chạy đi rồi về
+export const HOME_CARS = { house_blue: [0.31, 0.3, '#e63946'], house_orange: [0.32, 0.05, '#1c7ed6'], house_red: [0.47, 0.45, '#f8f9fa'], villa: [0.62, 0.3, '#212529'] }; // Nhà có xe riêng: chỗ đậu (x, z trên model) và màu xe; xe thỉnh thoảng lùi ra đường chạy đi rồi về
 export const makeHomeCar = (color) => bake('homecar' + color, () => car(0, 0, color, 0), plainBaked); // Xe riêng của nhà dân khi đang chạy (đầu xe hướng +x)
 const DESIGNS = { house_blue: houseBlue, house_orange: houseOrange, house_wood: houseWood, house_red: houseRed, townhouse, villa: villaNew, apartment: apartmentNew, tower: towerNew, shop: shopNew, restaurant: restaurantNew, market: marketNew, office: officeNew, mall: mallNew }; // Công trình có mẫu riêng (vẽ đúng cỡ ô thật)
 
@@ -405,7 +425,15 @@ function mat(color) { // Lấy chất liệu theo màu, có lưu lại
 } // Hết hàm chất liệu
 
 const personGlb = []; // Model người vẽ bằng Blender đã tải xong, theo thứ tự mẫu
-export const loadPeople = () => { const L = new GLTFLoader(); return Promise.all(PEOPLE.map((_, i) => L.loadAsync(`./models/person${i}.glb`).then((g) => { personGlb[i] = g.scene; }).catch(() => {}))); }; // Tải 6 file người, file nào lỗi thì bỏ qua (dùng người cũ)
+const fileName = (name) => name.replace(/[^\w-]/g, '_'); // Tên file model từ tên trong game (bỏ ký tự lạ như dấu #)
+export async function loadModels() { // Tải mọi model vẽ bằng Blender (khi đóng gói thì đã nằm sẵn trong file code)
+  const files = import.meta.glob('./models/*.glb', { eager: true, query: '?url', import: 'default' }); // Danh sách file model và đường dẫn của chúng
+  const L = new GLTFLoader(); // Bộ đọc file .glb
+  await Promise.all(Object.entries(files).map(async ([path, url]) => { // Tải song song từng file
+    const name = path.slice(9, -4); // Tên model: bỏ "./models/" ở đầu và ".glb" ở cuối
+    try { const g = await L.loadAsync(url); if (/^person\d$/.test(name)) personGlb[+name.slice(6)] = g.scene; else addBlend(name, g.scene); } catch { /* File lỗi thì bỏ qua, game dùng model cũ dựng bằng code */ } // Người thì giữ nguyên các bộ phận, còn lại đổi thành lưới
+  })); // Hết tải
+} // Hết tải model
 
 export function makePerson(i) { // Tạo 1 người dân theo mẫu i, mặt nhìn về +z
   if (personGlb[i]) { const g = personGlb[i].clone(), f = (n) => g.getObjectByName(n); g.userData = { legL: f('legL'), legR: f('legR'), armL: f('armL'), armR: f('armR') }; return g; } // Có model Blender thì sao chép (dùng chung lưới và màu, không tốn thêm bộ nhớ), nhớ tay chân để vung
@@ -440,7 +468,7 @@ export function makeCar(i) { // Tạo 1 xe theo mẫu i, đầu xe hướng về
     parts.push(wheel(wx, 0.13), wheel(wx, -0.13), wheel(-wx, 0.13), wheel(-wx, -0.13)); // 4 bánh
     parts.push(box(0.02, 0.04, 0.05, '#fff3b0', L / 2, 0.11, 0.08), box(0.02, 0.04, 0.05, '#fff3b0', L / 2, 0.11, -0.08)); // 2 đèn pha phía trước
     if (c.taxi) parts.push(box(0.1, 0.04, 0.06, '#212529', cabX, 0.34, 0)); // Biển TAXI trên nóc
-    return parts; // Trả về các khối
+    return parts.map((g) => g.scale(CAR_SCALE, CAR_SCALE, CAR_SCALE)); // Thu nhỏ xe 30%
   }); // Hết dựng xe
 } // Hết hàm xe
 
@@ -524,6 +552,7 @@ export function makeBalloon(colors) { // Khinh khí cầu có các múi màu xen
 } // Hết khinh khí cầu
 
 export function cloudGeo(rand) { // Đám mây low-poly ghép từ vài khối 20 mặt
+  const b = blend.get('cloud' + Math.floor(rand() * 3)); if (b) return b.geo; // Có mây vẽ bằng Blender (cục tròn mềm) thì dùng
   const parts = []; const n = 4 + Math.floor(rand() * 3); // Số cục mây
   for (let i = 0; i < n; i++) { const r = 1.6 + rand() * 1.6, g = new THREE.IcosahedronGeometry(r, 0); g.translate((i - n / 2) * 2 + rand(), rand() * 0.8, (rand() - 0.5) * 2.5); g.scale(1, 0.6, 1); parts.push(g); } // Các cục tròn dẹt nối nhau theo chiều ngang
   return mergeGeometries(parts); // Gộp thành 1 đám mây

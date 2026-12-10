@@ -3,7 +3,7 @@
 import * as THREE from 'three'; // Thư viện vẽ 3D
 import { U } from './look.js'; // Các giá trị dùng chung: thời gian, gió, tuyết, màu lá
 import { AMBIENT, SEASONS, SEASON_LENGTH, WEATHER, WEATHER_TEXT } from './data/ambient.js'; // Số liệu cảnh sống động
-import { makeDeer, makeBird, makeBoat, makeWake, BOAT_KINDS, makeTrainCar, makeHelicopter, makeBalloon, cloudGeo, makePerson } from './models.js'; // Các model
+import { makeDeer, makeBird, makeBoat, makeWake, BOAT_KINDS, makeTrainCar, makeHelicopter, makeBalloon, cloudGeo, makePerson, blendModel } from './models.js'; // Các model
 import { heightAt, openGround, riverWorldX, LAKES, RAIL_Z, TUNNEL_X, WF_Z, FALL_FOOT } from './scenery.js'; // Địa hình, chỗ đất trống, sông hồ, đường ray, hầm, thác
 import { MAP_SIZE, CAP_SIZE } from './state.js'; // Kích thước bản đồ
 
@@ -28,7 +28,8 @@ export function createLife(scene, opts) { // Tạo bộ cảnh sống động; o
   let time = 0; // Đồng hồ riêng
 
   // ----- Mây trôi và bóng mây -----
-  const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, transparent: true, opacity: 0.9 }); // Mây trắng hơi trong
+  const soft = !!blendModel('cloud0'); // Có mây và khói vẽ bằng Blender thì tô mịn (không gãy khúc)
+  const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: !soft, transparent: true, opacity: 0.9 }); // Mây trắng hơi trong
   const shadowMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.12, depthWrite: false }); // Bóng mây mờ trên mặt đất
   const rand = (() => { let s = 99; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })(); // Số ngẫu nhiên cố định cho dáng mây
   const clouds = []; for (let i = 0; i < AMBIENT.clouds; i++) { // Tạo từng đám mây
@@ -67,8 +68,8 @@ export function createLife(scene, opts) { // Tạo bộ cảnh sống động; o
   const balloons = []; for (let i = 0; i < AMBIENT.balloons; i++) { const g = makeBalloon(BALLOON_COLORS[i % 2]); scene.add(g); balloons.push({ g, a: i * Math.PI, ph: rnd(0, 6) }); } // Khinh khí cầu trôi chậm
 
   // ----- Khói, hơi nước, giọt nước phun (dùng khối bản sao cho nhẹ máy) -----
-  const puffGeo = new THREE.IcosahedronGeometry(1, 0); // Cục khói 20 mặt
-  const grayMat = new THREE.MeshLambertMaterial({ color: '#8d8f93', transparent: true, opacity: 0.55, depthWrite: false, flatShading: true }), whiteMat = new THREE.MeshLambertMaterial({ color: '#f8f9fa', transparent: true, opacity: 0.6, depthWrite: false, flatShading: true }); // Khói xám và hơi trắng
+  const puffGeo = blendModel('puff')?.geo || new THREE.IcosahedronGeometry(1, 0); // Cục khói tròn mềm vẽ bằng Blender (không có thì dùng khối 20 mặt)
+  const grayMat = new THREE.MeshLambertMaterial({ color: '#8d8f93', transparent: true, opacity: 0.55, depthWrite: false, flatShading: !soft }), whiteMat = new THREE.MeshLambertMaterial({ color: '#f8f9fa', transparent: true, opacity: 0.6, depthWrite: false, flatShading: !soft }); // Khói xám và hơi trắng
   const half = AMBIENT.smokeMax / 2, grayIM = new THREE.InstancedMesh(puffGeo, grayMat, half), whiteIM = new THREE.InstancedMesh(puffGeo, whiteMat, half); // 2 khối bản sao
   const dropIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.06, 0.04), new THREE.MeshBasicMaterial({ color: '#9bd8f2' }), AMBIENT.dropMax); // Giọt nước phun
   const flakeIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff' }), AMBIENT.flakeMax); // Bông tuyết

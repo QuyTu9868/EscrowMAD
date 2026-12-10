@@ -15,7 +15,9 @@ import { createEffects } from './effects.js'; // Hiệu ứng pixel art (pixelfx
 import { BUILDINGS, DISASTER, SECOND_CITY, DAY_LENGTH, THIEF, BRIDGE_COST } from './data/buildings.js'; // Danh sách công trình, số liệu thảm hoạ, thành phố 2, ngày đêm, trộm, giá cầu
 import { createSound } from './sound.js'; // Âm thanh
 import { createTutorial, giftGold } from './tutorial.js'; // Hướng dẫn chơi lần đầu
-import { setNight, loadPeople } from './models.js'; // Bật đèn cửa sổ ban đêm, tải model người vẽ bằng Blender
+import { setNight, loadModels } from './models.js'; // Bật đèn cửa sổ ban đêm, tải model vẽ bằng Blender
+
+await loadModels(); // Tải xong model Blender trước khi dựng thế giới (nếu không, game dùng model cũ dựng bằng code)
 
 const scene = new THREE.Scene(); // Sân khấu chứa mọi thứ
 scene.background = new THREE.Color('#9fd3e8'); // Màu trời xanh nhạt (đổi theo ngày đêm trong updateSky)
@@ -34,7 +36,6 @@ const save = loaded || newSave(); // Chưa có save thì tạo mới
 let city = createCity(save.cities[save.currentCity]); // Dựng thành phố đang chơi
 const world = createWorld(scene); world.rebuildAll(city); // Vẽ thế giới
 const agents = createAgents(scene, world); // Tạo người và xe (world để ẩn hiện xe đậu trong sân nhà)
-loadPeople(); // Bắt đầu tải model người mới (tải xong thì người sinh ra sau đó dùng model mới)
 const effects = createEffects(scene); // Tạo bộ hiệu ứng
 const life = createLife(scene, { effects, sound: { play: (n, v) => sound.play(n, v) }, isOwned: (x, z) => isOwned(city, x, z) }); // Cảnh sống động (sound tạo sau nên gọi qua hàm)
 const fireFx = new Map(); // Ngọn lửa đang cháy trên từng công trình (theo id)

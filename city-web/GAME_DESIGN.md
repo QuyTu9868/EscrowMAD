@@ -40,3 +40,4 @@
 
 ## Hoãn lại (chưa làm ở bản 1)
 - Model vẽ bằng Blender (quyết 12/2026, người làm chọn): Blender điều khiển bằng script Python, cạnh vát tròn, cửa khoét lõm, bóng khuất nướng sẵn vào ảnh màu. Chấp nhận game nặng hơn. Người dân cỡ B: cao khoảng 0,24 ô (to hơn tỉ lệ thật 1 chút cho dễ nhìn). Hướng tới: ô giữ nguyên, xe nhỏ lại khoảng 30%, nhà 1x1 to ra chiếm gần hết ô.
+- Toàn bộ model chuyển sang Blender (quyết 12/2026, người làm duyệt "Thay hết bằng blender"): dây chuyền dump.mjs -> convert.py giữ đúng kiểu dáng CP29 nhưng vát cạnh và nướng bóng; nhà xanh, nhà cam, người, cây vẽ tay riêng. Model nhét vào file code khi đóng gói. Đường, cao tốc, mặt đất, núi, nước vẫn dựng bằng code (mặt phẳng không cần Blender). Hiệu ứng lửa, khói nổ, mưa vẫn là pixel art (pixelfx), chờ người làm chọn có đổi không.
