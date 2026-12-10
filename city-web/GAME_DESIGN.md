@@ -25,7 +25,7 @@
 - Save chừa sẵn lớp `cities` để sau thêm thành phố thứ hai.
 - Số loại nhà: chơi tới đâu thêm tới đó. Hiện có 28 công trình chia 4 nhóm (Nhà ở, Kinh doanh, Điện, Công cộng), 7 cấp (xem `src/data/buildings.js`).
 - Nhiệm vụ: chuỗi 38 nhiệm vụ nối tiếp, có thưởng vàng (quyết 12/2026).
-- Hiệu ứng: dùng thư viện pixelfx (github.com/patch-gg/pixelfx, MIT) theo yêu cầu người làm (12/2026). Hiệu ứng pixel art đặt trong cảnh 3D low-poly. Chữ trên bảng hiệu ứng viết không dấu vì font pixel không có dấu.
+- Hiệu ứng: CP16 dùng thư viện pixelfx (pixel art); từ CP32 thay bằng hiệu ứng vẽ bằng Blender cho hợp với model (xem dòng Blender bên dưới).
 - Thảm hoạ (quyết 12/2026, người làm yêu cầu): cháy nhà, bão, động đất. Từ cấp 2, 3 tới 6 phút 1 lần, có nút Bật/Tắt. Trạm cứu hoả tự dập lửa trong bán kính 10 ô.
 - Đóng gói app Android: dùng Capacitor, build trên PC (cách B, quyết 12/2026).
 - Minigame: Bắt trộm (quyết 12/2026). Trộm chạy trên đường, chạm để bắt.
@@ -40,4 +40,5 @@
 
 ## Hoãn lại (chưa làm ở bản 1)
 - Model vẽ bằng Blender (quyết 12/2026, người làm chọn): Blender điều khiển bằng script Python, cạnh vát tròn, cửa khoét lõm, bóng khuất nướng sẵn vào ảnh màu. Chấp nhận game nặng hơn. Người dân cỡ B: cao khoảng 0,24 ô (to hơn tỉ lệ thật 1 chút cho dễ nhìn). Hướng tới: ô giữ nguyên, xe nhỏ lại khoảng 30%, nhà 1x1 to ra chiếm gần hết ô.
-- Toàn bộ model chuyển sang Blender (quyết 12/2026, người làm duyệt "Thay hết bằng blender"): dây chuyền dump.mjs -> convert.py giữ đúng kiểu dáng CP29 nhưng vát cạnh và nướng bóng; nhà xanh, nhà cam, người, cây vẽ tay riêng. Model nhét vào file code khi đóng gói. Đường, cao tốc, mặt đất, núi, nước vẫn dựng bằng code (mặt phẳng không cần Blender). Hiệu ứng lửa, khói nổ, mưa vẫn là pixel art (pixelfx), chờ người làm chọn có đổi không.
+- Toàn bộ model chuyển sang Blender (quyết 12/2026, người làm duyệt "Thay hết bằng blender"): dây chuyền dump.mjs -> convert.py giữ đúng kiểu dáng CP29 nhưng vát cạnh và nướng bóng; nhà xanh, nhà cam, người, cây vẽ tay riêng. Model nhét vào file code khi đóng gói. Đường, cao tốc, mặt đất, núi, nước vẫn dựng bằng code (mặt phẳng không cần Blender). Hiệu ứng hạt cũng chuyển sang Blender (người làm chọn "Hiệu ứng hạt chuyển hết sang blender"): mỗi hiệu ứng vẽ thành nhiều khung, ghép thành 1 ảnh WebP lưới, game chiếu lần lượt; chữ Lên cấp, Xong nhiệm vụ viết bằng font Baloo 2 có dấu.
+- Bãi đậu xe: Chung cư 3x3 có 3 chỗ, Cao ốc 4x4 có 4 chỗ (người làm chốt 12/2026). Xe bãi là model riêng, to bằng xe ngoài đường, từng chiếc lùi ra đường chạy đi rồi về. Chưa thêm Khách sạn.

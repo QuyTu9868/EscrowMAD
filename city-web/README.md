@@ -58,7 +58,7 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 | `src/data/ambient.js` | Số liệu cảnh sống động: độ dài mùa, tỉ lệ thời tiết, số hươu, chim, thuyền, tàu. Muốn nhiều hay ít thì đổi ở đây. |
 | `src/camera.js` | Camera: kéo 1 ngón, chụm 2 ngón, chuột. Góc nghiêng, giới hạn zoom ở đầu file. |
 | `src/agents.js` | Người đi bộ, xe chạy trên đường, xe trên cao tốc, phản ứng khi cháy, bão, động đất. |
-| `src/effects.js` | Hiệu ứng pixel art từ thư viện pixelfx. Muốn đổi hiệu ứng: đổi dòng `import` ở đầu file (danh sách 244 hiệu ứng: `node_modules/pixelfx/docs/CATALOG.md`). |
+| `src/effects.js` | Chiếu hiệu ứng hạt vẽ bằng Blender (ảnh lưới nhiều khung trong `src/fx/`). Muốn sửa hiệu ứng: sửa `blender/fx.py`, chạy lại rồi ghép ảnh (xem CP32 bên dưới). |
 | `src/ui.js`, `src/style.css`, `index.html` | Giao diện kiểu "Đồ chơi" (viền đậm, bóng đặc, font Baloo 2): huy hiệu cấp, ô tài nguyên, thẻ nhiệm vụ, cột công cụ tròn, ngăn xây dựng có tab và thẻ, bảng cài đặt, màn hình chính. |
 | `src/data/title.js` | Các hình điểm nổi bật trên màn hình chính, hình cho từng loại nhiệm vụ. |
 | `src/format.js` | Viết số gọn (K, M). |
@@ -88,6 +88,7 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - CP16: hiệu ứng pixelfx.
 - CP29: vẽ lại riêng từng nhà ở và công trình kinh doanh (13 mẫu mới + quán cà phê): ban công, garage, xe đậu, hồ bơi, mái nhiều kiểu, giữ nguyên cỡ ô.
 - CP30: xe nhà dân (Nhà xanh, Nhà cam, Nhà đỏ, Biệt thự) thỉnh thoảng lùi khỏi garage ra đường, chạy đi 20-45 giây rồi về đậu lại. Lúc xe đi, chỗ đậu trống.
+- CP32: bãi đậu xe chung cư 3 chỗ, cao ốc 4 chỗ (từng xe lùi ra đường, chạy đi rồi về). Hiệu ứng hạt vẽ bằng Blender thay pixelfx. Cách vẽ lại hiệu ứng: `<python có bpy> blender/fx.py [tên]` (ra các khung ảnh trong `blender/fx_frames/`), rồi `python3 blender/fx_pack.py` (cần Pillow) để ghép thành ảnh WebP lưới trong `src/fx/` kèm `fx.json`.
 - CP31: toàn bộ model vẽ lại bằng Blender (cạnh vát, bóng khuất nướng sẵn vào ảnh màu), xe nhỏ lại 30%, rừng 4 loại cây, đá, lau sậy, lá sen dọc sông và hồ, mây và khói tròn mềm. Cách làm lại model:
   1. Cài Blender dạng thư viện Python: `pip install bpy==5.3.1` (cần Python 3.13).
   2. `node blender/dump.mjs`: xuất danh sách khối của mọi model dựng bằng code ra `blender/parts.json`.
@@ -144,7 +145,7 @@ npx cap sync android
 Lưu ý: save của app và save trên trình duyệt là 2 nơi riêng, không dùng chung.
 
 ## Ghi nguồn
-- Hiệu ứng: [pixelfx](https://github.com/patch-gg/pixelfx) của Patch và Hugo Duprez, giấy phép MIT.
+- Hiệu ứng CP16 tới CP31 từng dùng [pixelfx](https://github.com/patch-gg/pixelfx) của Patch và Hugo Duprez (MIT); từ CP32 hiệu ứng tự vẽ bằng Blender.
 - Thư viện 3D: [three.js](https://threejs.org), giấy phép MIT.
 - Biểu tượng: [Fluent Emoji Flat](https://github.com/microsoft/fluentui-emoji) của Microsoft, giấy phép MIT.
 

@@ -11,7 +11,7 @@ import { createAgents } from './agents.js'; // Người và xe
 import { createUI } from './ui.js'; // Giao diện
 import { loadSave, newSave, writeSave } from './save.js'; // Lưu và tải
 import { createLife } from './life.js'; // Cảnh sống động: mây, chim, thuyền, tàu, hươu, thời tiết, mùa
-import { createEffects } from './effects.js'; // Hiệu ứng pixel art (pixelfx)
+import { createEffects } from './effects.js'; // Hiệu ứng hạt vẽ bằng Blender
 import { BUILDINGS, DISASTER, SECOND_CITY, DAY_LENGTH, THIEF, BRIDGE_COST } from './data/buildings.js'; // Danh sách công trình, số liệu thảm hoạ, thành phố 2, ngày đêm, trộm, giá cầu
 import { createSound } from './sound.js'; // Âm thanh
 import { createTutorial, giftGold } from './tutorial.js'; // Hướng dẫn chơi lần đầu
@@ -243,7 +243,7 @@ function loop(now = 0) { // Vòng lặp game, chạy khoảng 60 lần mỗi gi�
   const dt = Math.min(clock.getDelta(), 0.1); // Số giây từ khung trước (tối đa 0,1 để không nhảy cóc khi máy lag)
   time += dt; // Cộng tổng thời gian
   for (const ev of tick(city, dt)) handleEvent(ev); // Chạy kinh tế, nhiệm vụ, thảm hoạ rồi xử lý các sự kiện
-  effects.update(dt); updateSky(dt); // Chạy các hiệu ứng pixel, đổi màu trời theo giờ
+  effects.update(dt); updateSky(dt); // Chạy các hiệu ứng, đổi màu trời theo giờ
   if (!playing) titleCamera(dt); // Ở màn hình chính: camera bay vòng chậm trên cao ngắm toàn cảnh
   for (const m of life.update(dt, city, controls.target, playing ? controls.distance : TITLE_CAM.dist)) if (playing) ui.say(m, 3000); // Cảnh sống động: mây, chim, thuyền, tàu, hươu, thời tiết, mùa (báo khi đổi mùa, đổi thời tiết)
   const tp = agents.thiefAt(); if (tp && city.thief) effects.setBadge('thief', 'warn', { x: tp.x, y: tp.y + 0.55, z: tp.z }); // Dấu "!" đỏ bay theo đầu kẻ trộm

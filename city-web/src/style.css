@@ -7,7 +7,7 @@ canvas { display: block; width: 100vw; height: 100vh; } /* Khung vẽ 3D phủ k
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; } /* Nút dùng cùng font, không chớp xanh khi chạm */
 [hidden] { display: none !important; } /* Phần tử bị ẩn thì không hiện */
 .ico { width: 22px; height: 22px; flex: none; vertical-align: middle; } /* Biểu tượng cỡ chuẩn */
-#fx-overlay { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; pointer-events: none; display: none; } /* Khung hiệu ứng pixel phủ màn hình, chạm xuyên qua */
+#fx-overlay { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; display: none; } /* Khung hiệu ứng phủ màn hình (mưa, lên cấp, pháo giấy), chạm xuyên qua */
 .outline { color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; } /* Chữ trắng viền đen kiểu game */
 
 /* Hàng trên cùng */

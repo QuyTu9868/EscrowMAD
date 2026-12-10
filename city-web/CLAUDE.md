@@ -54,7 +54,8 @@ Mỗi checkpoint xong phải: chạy được trên điện thoại, có checkli
 - [ ] CP29 - Mẫu riêng cho từng nhà ở và công trình kinh doanh (ban công, garage, xe, hồ bơi...), giữ cỡ ô.
 - [ ] CP28 - Màn hình chính, giao diện kiểu "Đồ chơi", số gọn K/M, bảng cài đặt (FPS, đồ hoạ, khử răng cưa, âm thanh).
 - [ ] CP30 - Xe nhà dân lùi ra khỏi garage, chạy trên đường rồi về đậu lại.
-- [ ] CP31 - Thay toàn bộ model bằng Blender (bevel, nướng bóng khuất), xe nhỏ 30%, rừng 4 loại cây, đá, lau sậy, lá sen, mây và khói mềm. Hiệu ứng lửa, nổ vẫn là pixel art.
+- [ ] CP31 - Thay toàn bộ model bằng Blender (bevel, nướng bóng khuất), xe nhỏ 30%, rừng 4 loại cây, đá, lau sậy, lá sen, mây và khói mềm.
+- [ ] CP32 - Bãi đậu xe chung cư 3 chỗ, cao ốc 4 chỗ (từng xe ra vào riêng). Hiệu ứng hạt vẽ bằng Blender thay pixelfx (lửa, khói, nổ, nước, sét, đất nứt, xu, mưa, lên cấp, xong nhiệm vụ, pháo giấy).
 
 ## File tham chiếu
 - `GAME_DESIGN.md`: các quyết định thiết kế đã chốt, số liệu, style. Mở lại khi phân vân.

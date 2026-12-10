@@ -1,0 +1,142 @@
+{
+ "burnDown": {
+  "w": 3.2,
+  "h": 3.0,
+  "ground": 0.08,
+  "frames": 22,
+  "fps": 9,
+  "loop": false,
+  "cols": 5,
+  "rows": 5
+ },
+ "coinSpin": {
+  "w": 0.5,
+  "h": 0.5,
+  "ground": 0.08,
+  "frames": 12,
+  "fps": 10,
+  "loop": true,
+  "cols": 4,
+  "rows": 3
+ },
+ "coins": {
+  "w": 2.5,
+  "h": 1.7,
+  "ground": 0.15,
+  "frames": 16,
+  "fps": 10,
+  "loop": false,
+  "cols": 4,
+  "rows": 4
+ },
+ "confetti": {
+  "w": 4.0,
+  "h": 2.8,
+  "ground": 0.5,
+  "frames": 24,
+  "fps": 10,
+  "loop": false,
+  "cols": 5,
+  "rows": 5
+ },
+ "fire": {
+  "w": 1.8,
+  "h": 1.8,
+  "ground": 0.1,
+  "frames": 16,
+  "fps": 12,
+  "loop": true,
+  "cols": 4,
+  "rows": 4
+ },
+ "levelUp": {
+  "w": 2.6,
+  "h": 2.0,
+  "ground": 0.5,
+  "frames": 20,
+  "fps": 10,
+  "loop": false,
+  "cols": 5,
+  "rows": 4
+ },
+ "lightning": {
+  "w": 5.3,
+  "h": 5.9,
+  "ground": 0.05,
+  "frames": 12,
+  "fps": 10,
+  "loop": false,
+  "cols": 4,
+  "rows": 3
+ },
+ "poof": {
+  "w": 1.9,
+  "h": 1.6,
+  "ground": 0.22,
+  "frames": 14,
+  "fps": 11,
+  "loop": false,
+  "cols": 4,
+  "rows": 4
+ },
+ "quake": {
+  "w": 4.1,
+  "h": 1.5,
+  "ground": 0.45,
+  "frames": 16,
+  "fps": 6,
+  "loop": false,
+  "cols": 4,
+  "rows": 4
+ },
+ "questComplete": {
+  "w": 2.6,
+  "h": 2.0,
+  "ground": 0.5,
+  "frames": 18,
+  "fps": 10,
+  "loop": false,
+  "cols": 5,
+  "rows": 4
+ },
+ "rain": {
+  "w": 4,
+  "h": 4,
+  "ground": 0.5,
+  "frames": 8,
+  "fps": 16,
+  "loop": true,
+  "cols": 3,
+  "rows": 3
+ },
+ "smoke": {
+  "w": 2.9,
+  "h": 2.0,
+  "ground": 0.12,
+  "frames": 20,
+  "fps": 8,
+  "loop": false,
+  "cols": 5,
+  "rows": 4
+ },
+ "splash": {
+  "w": 2.5,
+  "h": 1.4,
+  "ground": 0.15,
+  "frames": 14,
+  "fps": 9,
+  "loop": false,
+  "cols": 4,
+  "rows": 4
+ },
+ "warn": {
+  "w": 0.5,
+  "h": 0.5,
+  "ground": 0.05,
+  "frames": 1,
+  "fps": 1,
+  "loop": true,
+  "cols": 1,
+  "rows": 1
+ }
+}
