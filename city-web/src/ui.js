@@ -8,11 +8,11 @@ import { makeThumbs, thumbOf } from './thumbs.js'; // Ảnh 3D thu nhỏ của c
 const $ = (id) => document.getElementById(id); // Viết tắt để tìm phần tử theo id
 
 export function createUI(handlers) { // Tạo giao diện, handlers là các hàm xử lý khi bấm nút
+  makeThumbs(BUILDINGS); // Chụp trước ảnh 3D cho nút công trình và các biểu tượng 3D (cần có trước khi vẽ nút)
   const toolbar = $('toolbar'), toast = $('toast'), dialog = $('dialog'); // Lấy các vùng giao diện
   let toastTimer = 0, dialogYes = null, tab = 'home'; // Hẹn giờ ẩn thông báo, việc cần làm khi bấm Đồng ý, nhóm công trình đang mở
 
   function renderToolbar(city, active) { // Vẽ lại thanh công cụ: công cụ chung, các tab nhóm, rồi công trình của nhóm đang mở
-    if (!thumbsReady) { makeThumbs(BUILDINGS); thumbsReady = true; } // Lần đầu: chụp ảnh 3D thu nhỏ cho mọi công trình
     const fixed = [{ id: 'look', name: 'Xem', note: '' }, { id: 'road', name: 'Đường', note: ROAD_COST }, { id: 'bulldoze', name: 'Bán', note: '50%' }, { id: 'land', name: 'Mua đất', note: '' }]; // 4 công cụ luôn hiện (chỉ còn biểu tượng và số)
     const tabs = CATEGORIES.map(([id, name]) => `<button data-tab="${id}" title="${name}" class="tab${id === tab ? ' on' : ''}">${icon(id)}<small>${BUILDINGS.filter((d) => d.cat === id && city.level >= d.unlockLevel).length}/${BUILDINGS.filter((d) => d.cat === id).length}</small></button>`).join(''); // Nút tab: biểu tượng nhóm và số đã mở / tổng
     const items = BUILDINGS.filter((d) => d.cat === tab).map((d) => ({ id: d.id, name: d.name, size: d.size, note: city.level >= d.unlockLevel ? d.cost : 'Cấp ' + d.unlockLevel, locked: city.level < d.unlockLevel, thumb: thumbOf(d.id) })); // Công trình của nhóm đang mở
@@ -21,7 +21,7 @@ export function createUI(handlers) { // Tạo giao diện, handlers là các hà
     toolbar.innerHTML = fixed.map(btn).join('') + '<span class="sep"></span>' + tabs + '<span class="sep"></span>' + items.map(btn).join(''); // Ghép tất cả thành thanh công cụ
     lastCity = city; lastActive = active; // Nhớ lại để vẽ lại khi đổi tab
   } // Hết vẽ thanh công cụ
-  let lastCity = null, lastActive = null, thumbsReady = false; // Thành phố và công cụ lần vẽ trước, đã chụp ảnh thu nhỏ chưa
+  let lastCity = null, lastActive = null; // Thành phố và công cụ lần vẽ trước
   toolbar.addEventListener('click', (e) => { // Bấm vào thanh công cụ
     const b = e.target.closest('button'); if (!b) return; // Không trúng nút thì thôi
     if (b.dataset.tab) { tab = b.dataset.tab; renderToolbar(lastCity, lastActive); say(b.title); return; } // Bấm tab thì đổi nhóm và báo tên nhóm

@@ -82,3 +82,7 @@ button { font: inherit; color: inherit; cursor: pointer; } /* Nút dùng cùng f
 #menu button { min-height: 38px; font-size: 13px; } /* Nút menu gọn hơn */
 #info { padding-right: 40px; } /* Chừa chỗ cho nút X ở góc */
 #info-close { position: absolute; top: 4px; right: 4px; margin: 0 !important; min-height: 32px !important; padding: 0 6px !important; background: transparent !important; } /* Nút đóng nhỏ ở góc trên phải bảng */
+.tool .ico3d { width: 40px; height: 40px; } /* Biểu tượng 3D trên công cụ (Đường, Mua đất) to hơn emoji một chút */
+.tab .ico3d { width: 34px; height: 34px; } /* Biểu tượng 3D trên tab nhóm */
+#menu .ico3d { width: 26px; height: 26px; } /* Biểu tượng 3D trong menu */
+.tool .thumb { width: 50px; height: 50px; } /* Ảnh công trình to hơn chút */
