@@ -96,6 +96,7 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
     return new THREE.Vector3(m.position.x, g.boundingBox.max.y, m.position.z); // Tâm công trình, độ cao bằng nóc
   } // Hết hàm nóc
   function removeBuilding(b) { const m = buildingMeshes.get(b.id); if (m) { buildingLayer.remove(m); buildingMeshes.delete(b.id); } } // Xoá model công trình
+  function setCarOut(b, out) { const m = buildingMeshes.get(b.id); if (m) m.geometry = makeBuildingMesh(b.def, out).geometry; } // Đổi model nhà sang bản có hoặc không có xe đậu (xe nhà đang chạy ngoài đường)
   function setRotation(b) { const m = buildingMeshes.get(b.id); if (m) m.rotation.y = b.rot; } // Cập nhật hướng mặt tiền
 
   function rebuildAll(city) { // Vẽ lại toàn bộ (khi tải save hoặc chơi ván mới)
@@ -125,5 +126,5 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
     return { minX: CAP_START + a * PLOT - HALF, maxX: CAP_START + (b + 1) * PLOT - HALF, minZ: CAP_START + c * PLOT - HALF, maxZ: CAP_START + (d + 1) * PLOT - HALF }; // Đổi ra toạ độ 3D
   } // Hết khung bao
 
-  return { scenery, lamps, topOf, rebuildPlots, refreshRoads, addBuilding, removeBuilding, setRotation, rebuildAll, showHighlight, showMarker, hideMarker, ownedBounds }; // Các hàm cho file khác dùng
+  return { scenery, lamps, topOf, setCarOut, rebuildPlots, refreshRoads, addBuilding, removeBuilding, setRotation, rebuildAll, showHighlight, showMarker, hideMarker, ownedBounds }; // Các hàm cho file khác dùng
 } // Hết tạo thế giới

@@ -15,6 +15,7 @@ export const AMBIENT = { // Số lượng và tốc độ các thứ chuyển đ
   clouds: 16, cloudSpeed: 1.5, // Số đám mây, tốc độ trôi
   flocks: 3, birdsPerFlock: 7, // Số đàn chim, số chim mỗi đàn
   deer: 14, // Số con hươu trong rừng
+  homeTrips: 6, tripGap: 3, tripAway: [20, 45], tripSpeed: 0.5, // Xe nhà dân: tối đa 6 xe cùng đi, 3 giây xét cho 1 xe đi, đi vắng 20-45 giây, tốc độ lùi ra và chạy vào (ô/giây)
   riverBoats: 3, lakeBoats: 3, // Thuyền trên sông và trên hồ
   trainGap: [45, 90], trainSpeed: 7, trainCars: 4, // Tàu chạy cách nhau 45..90 giây, tốc độ, số toa khách
   balloons: 2, // Số khinh khí cầu

@@ -2,13 +2,14 @@
 import { DIRS, key, parseKey, HWY_Z0, HWY_Z1, MAP_SIZE } from './state.js';
 import { THIEF } from './data/buildings.js'; // Tốc độ chạy của trộm // Hướng, hàm khoá ô, vị trí cao tốc
 import { tileToWorld } from './world.js'; // Đổi ô ra vị trí 3D
+import { AMBIENT } from './data/ambient.js'; // Số liệu xe nhà dân
 import { TUNNEL_X } from './scenery.js'; // Vị trí 2 cửa hầm cao tốc
-import { makePerson, makeCar, makeThief, PERSON_KINDS, CAR_KINDS, highwayLanes } from './models.js'; // Model người và xe, tâm các làn cao tốc
+import { makePerson, makeCar, makeThief, PERSON_KINDS, CAR_KINDS, highwayLanes, HOME_CARS, makeHomeCar } from './models.js'; // Model người và xe, tâm các làn cao tốc
 
 const MAX_PEOPLE = 40, MAX_CARS = 20, HWY_CARS = 40, HWY_SPAN = TUNNEL_X; // Giới hạn số người và xe để điện thoại chạy mượt, số xe trên cao tốc, xe cao tốc chạy giữa 2 cửa hầm (vào hầm bên này thì ra hầm bên kia)
 // Người và xe chỉ để trang trí, không ảnh hưởng luật chơi, nhưng phản ứng theo sự kiện: cháy thì người chạy tán loạn và xe dừng, bão thì ít người ra đường và xe chạy chậm, động đất thì mọi người đứng khựng, vui thì người nhảy lên
 
-export function createAgents(scene) { // Tạo bộ quản lý người và xe
+export function createAgents(scene, world) { // Tạo bộ quản lý người và xe; world dùng để ẩn hiện xe đậu trong sân nhà
   const people = [], cars = []; // Danh sách người, danh sách xe
   let spawnTimer = 0, freeze = 0, cheer = 0, clock = 0; // Đồng hồ thêm dần người xe, thời gian còn đứng khựng (động đất), thời gian còn nhảy mừng, đồng hồ chung
   const H = MAP_SIZE / 2, lanes = highwayLanes(HWY_Z0 - H, HWY_Z1 + 1 - H), hwy = []; // Tâm 6 làn cao tốc (toạ độ 3D) và danh sách xe cao tốc
@@ -62,6 +63,34 @@ export function createAgents(scene) { // Tạo bộ quản lý người và xe
     } // Hết vung tay chân
   } // Hết hàm di chuyển
 
+  // ----- Xe nhà dân: lùi ra đường, chạy đi, một lúc sau chạy về đậu vào sân -----
+  const trips = []; let tripTimer = 0; // Các chuyến đang diễn ra, đồng hồ xét chuyến mới
+  function homeSpot(b, lz) { // Vị trí thật của 1 điểm trên đường xe nhà (cùng cột với chỗ đậu, lz là toạ độ sâu trên model)
+    const [lx] = HOME_CARS[b.type], c = Math.cos(b.rot), s = Math.sin(b.rot), h = MAP_SIZE / 2, cx = b.x + b.def.size / 2 - h, cz = b.z + b.def.size / 2 - h; // Cột đậu xe, góc xoay, tâm nhà
+    return { x: cx + lx * c + lz * s, z: cz - lx * s + lz * c }; // Xoay theo hướng nhà rồi dời tới tâm nhà
+  } // Hết vị trí
+  const frontTile = (b) => { const p = homeSpot(b, b.def.size / 2 + 0.5); return [Math.floor(p.x + MAP_SIZE / 2), Math.floor(p.z + MAP_SIZE / 2)]; }; // Ô ngay trước chỗ đậu (phải là đường thì xe mới ra được)
+  function placeTripCar(t) { // Đặt xe theo tiến độ đi giữa chỗ đậu và mép đường
+    const [, z0] = HOME_CARS[t.b.type], z1 = t.b.def.size / 2 + 0.5, p = homeSpot(t.b, z0 + (z1 - z0) * t.u); // Toạ độ sâu chỗ đậu, mép đường, vị trí hiện tại
+    t.mesh.position.set(p.x, 0.02, p.z); t.mesh.rotation.y = t.b.rot + Math.PI / 2; // Đặt xe, đầu xe luôn quay vào nhà (ra thì lùi, về thì tiến)
+  } // Hết đặt xe
+  function endTrip(t, i) { scene.remove(t.mesh); if (t.road) scene.remove(t.road.mesh); trips.splice(i, 1); } // Kết thúc 1 chuyến, bỏ model xe
+  function updateTrips(city, dt) { // Chạy các chuyến xe nhà dân
+    const go = freeze > 0 || city.storm > 0 ? 0 : 1; // Động đất hoặc bão thì xe đứng yên
+    for (let i = trips.length - 1; i >= 0; i--) { // Duyệt từ cuối để xoá được
+      const t = trips[i], alive = city.buildings.get(t.b.id) === t.b; // Nhà còn không (bị bán, cháy sập thì thôi)
+      if (!alive) { endTrip(t, i); continue; } // Nhà mất thì bỏ chuyến
+      if (t.phase === 'out') { t.u = Math.min(1, t.u + dt * AMBIENT.tripSpeed * go); placeTripCar(t); if (t.u >= 1) { const [x, z] = frontTile(t.b); scene.remove(t.mesh); t.road = { mesh: makeHomeCar(HOME_CARS[t.b.type][2]), fx: x, fz: z, tx: x, tz: z, t: 1, speed: 1.6, lane: 0.17 }; scene.add(t.road.mesh); t.phase = 'away'; t.wait = AMBIENT.tripAway[0] + Math.random() * (AMBIENT.tripAway[1] - AMBIENT.tripAway[0]); } } // Lùi ra tới đường thì nhập dòng xe, đi vắng 1 lúc
+      else if (t.phase === 'away') { step(city, t.road, dt, true); if ((t.wait -= dt) <= 0) { const [x, z] = frontTile(t.b); if (city.roads.has(key(x, z))) { scene.remove(t.road.mesh); t.road = null; scene.add(t.mesh); t.u = 1; t.phase = 'in'; placeTripCar(t); } else t.wait = 5; } } // Chạy trên đường; hết giờ thì xuất hiện ở trước nhà để về (đường trước nhà mất thì đợi thêm)
+      else { t.u = Math.max(0, t.u - dt * AMBIENT.tripSpeed * go); placeTripCar(t); if (t.u <= 0) { world.setCarOut(t.b, false); endTrip(t, i); } } // Chạy vào sân, tới chỗ đậu thì hiện lại xe đậu trong model nhà
+    } // Hết duyệt chuyến
+    if ((tripTimer += dt) < AMBIENT.tripGap || go === 0) return; tripTimer = 0; // Mỗi vài giây mới xét 1 chuyến mới
+    const homes = [...city.buildings.values()].filter((b) => HOME_CARS[b.type] && !trips.some((t) => t.b === b) && city.roads.has(key(...frontTile(b)))); // Nhà có xe đang ở nhà và trước sân là đường
+    if (!homes.length || trips.length >= Math.min(AMBIENT.homeTrips, Math.ceil(homes.length / 2))) return; // Không có nhà nào hoặc đã đủ chuyến
+    const b = homes[Math.floor(Math.random() * homes.length)], t = { b, mesh: makeHomeCar(HOME_CARS[b.type][2]), u: 0, phase: 'out', road: null }; // Chọn ngẫu nhiên 1 nhà, tạo xe giống xe đang đậu
+    world.setCarOut(b, true); scene.add(t.mesh); placeTripCar(t); trips.push(t); // Ẩn xe đậu trong model, hiện xe chạy được đúng chỗ đó
+  } // Hết chuyến xe nhà dân
+
   function update(city, dt) { // Gọi mỗi khung hình
     freeze = Math.max(0, freeze - dt); cheer = Math.max(0, cheer - dt); clock += dt; // Đếm ngược các phản ứng
     const roads = city.roads.size; // Số ô đường
@@ -80,11 +109,12 @@ export function createAgents(scene) { // Tạo bộ quản lý người và xe
     if (!city.thief && thief) { scene.remove(thief.mesh); thief = null; } // Trộm bị bắt hoặc đã thoát thì bỏ model
     if (thief) { const f = freeze; freeze = 0; step(city, thief, dt, false); freeze = f; } // Trộm không sợ động đất, cứ chạy
     for (const a of cars) step(city, a, dt, true); // Cho từng xe chạy
+    updateTrips(city, dt); // Xe nhà dân ra vào sân
     const hm = freeze > 0 ? 0 : city.storm > 0 ? 0.5 : 1; // Xe cao tốc dừng khi động đất, chậm lại khi bão
     for (const c of hwy) { c.mesh.position.x += c.speed * dt * hm; if (c.mesh.position.x > HWY_SPAN) c.mesh.position.x -= HWY_SPAN * 2; if (c.mesh.position.x < -HWY_SPAN) c.mesh.position.x += HWY_SPAN * 2; } // Chạy thẳng, ra khỏi đoạn thì vòng lại đầu kia
   } // Hết cập nhật
 
-  function reset() { while (people.length) remove(people); while (cars.length) remove(cars); if (thief) { scene.remove(thief.mesh); thief = null; } } // Xoá hết (khi chơi ván mới)
+  function reset() { while (people.length) remove(people); while (cars.length) remove(cars); while (trips.length) endTrip(trips[trips.length - 1], trips.length - 1); if (thief) { scene.remove(thief.mesh); thief = null; } } // Xoá hết (khi chơi ván mới)
   const thiefAt = () => thief && thief.mesh.position; // Vị trí trộm trong thế giới 3D (null nếu không có)
-  return { update, reset, react, thiefAt, people, cars, hwy }; // Các hàm cho file khác dùng
+  return { update, reset, react, thiefAt, people, cars, hwy, trips }; // Các hàm cho file khác dùng
 } // Hết bộ quản lý

@@ -53,6 +53,7 @@ Mỗi checkpoint xong phải: chạy được trên điện thoại, có checkli
 - [ ] CP27 - Cảnh sống động: nước gợn, cây lắc, mây, chim, đèn đường, thuyền, tàu hoả, hươu, thác nước, 4 mùa và thời tiết, khói, đài phun nước, người ở quán và công viên, trực thăng, khinh khí cầu.
 - [ ] CP29 - Mẫu riêng cho từng nhà ở và công trình kinh doanh (ban công, garage, xe, hồ bơi...), giữ cỡ ô.
 - [ ] CP28 - Màn hình chính, giao diện kiểu "Đồ chơi", số gọn K/M, bảng cài đặt (FPS, đồ hoạ, khử răng cưa, âm thanh).
+- [ ] CP30 - Xe nhà dân lùi ra khỏi garage, chạy trên đường rồi về đậu lại.
 
 ## File tham chiếu
 - `GAME_DESIGN.md`: các quyết định thiết kế đã chốt, số liệu, style. Mở lại khi phân vân.

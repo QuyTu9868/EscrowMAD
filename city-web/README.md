@@ -87,6 +87,7 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - CP11, CP15: 28 công trình chia 4 tab (Nhà ở, Kinh doanh, Điện, Công cộng), 7 cấp. CP12: 36 nhiệm vụ. CP13: 3 thảm hoạ có nút bật tắt.
 - CP16: hiệu ứng pixelfx.
 - CP29: vẽ lại riêng từng nhà ở và công trình kinh doanh (13 mẫu mới + quán cà phê): ban công, garage, xe đậu, hồ bơi, mái nhiều kiểu, giữ nguyên cỡ ô.
+- CP30: xe nhà dân (Nhà xanh, Nhà cam, Nhà đỏ, Biệt thự) thỉnh thoảng lùi khỏi garage ra đường, chạy đi 20-45 giây rồi về đậu lại. Lúc xe đi, chỗ đậu trống.
 - CP28: màn hình chính, giao diện mới kiểu "Đồ chơi", số gọn K/M, bảng cài đặt (FPS 60/30, đồ hoạ, khử răng cưa, âm thanh, hiện FPS).
 - CP27: cảnh sống động (12 thứ chuyển động), 4 mùa và thời tiết.
 - CP26: cảnh thành phố: núi trập trùng ở rìa, rừng trên đất chưa mua, sông có cầu cắt qua vùng chơi, hồ, hầm cao tốc, sương mù xa.

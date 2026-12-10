@@ -33,7 +33,7 @@ const loaded = loadSave(); // Đọc save cũ (null nếu chưa có)
 const save = loaded || newSave(); // Chưa có save thì tạo mới
 let city = createCity(save.cities[save.currentCity]); // Dựng thành phố đang chơi
 const world = createWorld(scene); world.rebuildAll(city); // Vẽ thế giới
-const agents = createAgents(scene); // Tạo người và xe
+const agents = createAgents(scene, world); // Tạo người và xe (world để ẩn hiện xe đậu trong sân nhà)
 const effects = createEffects(scene); // Tạo bộ hiệu ứng
 const life = createLife(scene, { effects, sound: { play: (n, v) => sound.play(n, v) }, isOwned: (x, z) => isOwned(city, x, z) }); // Cảnh sống động (sound tạo sau nên gọi qua hàm)
 const fireFx = new Map(); // Ngọn lửa đang cháy trên từng công trình (theo id)
