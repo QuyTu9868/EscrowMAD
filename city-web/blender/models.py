@@ -5,11 +5,9 @@ sys.path.insert(0, os.path.dirname(__file__))  # Cho phép nạp kit.py nằm c�
 from kit import reset, box, window, cut, cyl, ball, hip, car, bake_and_export  # Các công cụ dựng khối
 
 import json, math  # Đọc danh sách khối xe, toán
-from convert import add_part, fname  # Dựng khối từ danh sách đã xuất (để xe đậu giống hệt xe chạy ngoài đường)
+from convert import fname  # Cách đặt tên file giống bộ chuyển tự động
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'src', 'models')  # Thư mục chứa file model xuất ra
-PARTS_JSON = json.load(open(os.path.join(os.path.dirname(__file__), 'parts.json')))  # Danh sách khối của các model trong game
-CAR_SPOT = {'house_blue': (0.31, 0.3, '#e63946'), 'house_orange': (0.32, 0.05, '#1c7ed6')}  # Chỗ đậu xe mỗi nhà: x, z, màu xe (phải khớp HOME_CARS trong models.js)
 
 
 def lawn():  # Nền cỏ chung cho nhà 1x1 (chiếm gần hết ô)
@@ -64,20 +62,13 @@ def house_orange():  # Nhà cấp 4 mái ngói cam: hiên cột trắng, cửa c
     for x, c in ((-0.42, '#f783ac'), (-0.3, '#2f9e44'), (-0.0, '#2f9e44')): ball(0.045, c, x, 0.02, 0.38, sy=0.8)  # Bụi hoa và bụi cây trước sân
 
 
-def parked(name):  # Thêm xe đậu trong sân nhà, đầu xe quay vào nhà (giống trong game)
-    x, z, color = CAR_SPOT[name]  # Chỗ đậu và màu xe
-    for p in PARTS_JSON['homecar' + color]: add_part(p, x, z, math.pi / 2)  # Dựng xe từ đúng các khối của xe nhà dân
-
-
-def export(name, build, car=True):  # Dựng 1 nhà rồi nướng bóng và xuất file; car = có xe đậu không
+def export(name, build):  # Dựng 1 nhà rồi nướng bóng và xuất file (xe đậu là model riêng trong game, không vẽ vào nhà)
     reset()  # Cảnh trống
     build()  # Vẽ các khối
-    if car: parked(name)  # Thêm xe đậu
-    bake_and_export(os.path.join(OUT, fname(name + ('' if car else '-nocar')) + '.glb'), tex=512, samples=48)  # Nướng và xuất
-    print('xong', name, car)  # Báo đã xong
+    bake_and_export(os.path.join(OUT, fname(name) + '.glb'), tex=512, samples=48)  # Nướng và xuất
+    print('xong', name)  # Báo đã xong
 
 
 if __name__ == '__main__':  # Khi chạy trực tiếp file này
-    for car in (True, False):  # Bản có xe và bản xe đi vắng
-        export('house_blue', house_blue, car)  # Nhà xanh
-        export('house_orange', house_orange, car)  # Nhà cam
+    export('house_blue', house_blue)  # Nhà xanh
+    export('house_orange', house_orange)  # Nhà cam

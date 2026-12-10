@@ -14,8 +14,8 @@ globalThis.__dumpParts = (name, parts) => { // Hàm bake trong models.js gọi v
 
 const M = await import('../src/models.js'); // Nạp file dựng model của game
 const { BUILDINGS } = await import('../src/data/buildings.js'); // Danh sách công trình
-for (const def of BUILDINGS) { M.makeBuildingMesh(def); if (M.HOME_CARS[def.id]) M.makeBuildingMesh(def, true); } // Mọi công trình, nhà có xe thì thêm bản không có xe
-for (const [, , color] of Object.values(M.HOME_CARS)) M.makeHomeCar(color); // Xe riêng của nhà dân
+for (const def of BUILDINGS) M.makeBuildingMesh(def); // Mọi công trình (xe đậu là model riêng nên không cần bản có xe)
+for (const [, , color] of Object.values(M.LOT_CARS).flat()) M.makeHomeCar(color); // Xe riêng của nhà dân và bãi đỗ (mỗi màu 1 model)
 for (let i = 0; i < M.CAR_KINDS; i++) M.makeCar(i); // Các mẫu xe chạy đường
 for (let i = 0; i < M.BOAT_KINDS; i++) M.makeBoat(i); // Thuyền
 M.makeWake(); M.makeTrainCar(true); M.makeTrainCar(false); M.makeHelicopter(); M.makeBalloon(['#e63946']); // Vệt nước, đầu máy, toa tàu, trực thăng, giỏ khinh khí cầu

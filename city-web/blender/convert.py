@@ -7,7 +7,7 @@ from kit import reset, place, bake_and_export, PARTS, GLASS  # Công cụ dùng 
 
 HERE = os.path.dirname(__file__)  # Thư mục chứa script
 OUT = os.path.join(HERE, '..', 'src', 'models')  # Thư mục xuất model
-HANDMADE = {'house_blue', 'house_blue-nocar', 'house_orange', 'house_orange-nocar'}  # Model vẽ tay riêng (models.py lo), không chuyển tự động
+HANDMADE = {'house_blue', 'house_orange'}  # Model vẽ tay riêng (models.py lo), không chuyển tự động
 KEEP_FLAT = {'wake'}  # Model mỏng như tờ giấy, nướng bóng bị viền đen nên giữ bản phẳng của game
 fname = lambda n: ''.join(c if c.isalnum() or c in '_-' else '_' for c in n)  # Tên file từ tên model (bỏ ký tự lạ như #)
 

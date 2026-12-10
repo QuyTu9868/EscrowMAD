@@ -351,13 +351,13 @@ def coin_spin():  # Đồng xu xoay lặp mãi (dấu báo có vàng chờ nhậ
 
 
 def warn():  # Dấu "!" đỏ (báo nhà chưa nối đường, báo trộm), 1 khung tĩnh
-    fx = Fx('warn', 0.5, 0.5, ppu=128, frames=1, ground=0.05, pitch=10, fps=1, loop=True)  # Khung 0.5 ô
+    fx = Fx('warn', 0.5, 0.5, ppu=256, frames=1, ground=0.05, pitch=10, fps=1, loop=True)  # Khung 0.5 ô
     b = fx.add('cube', 'shiny'); bar = fx.add('cube', 'soft'); dot = fx.add('cube', 'soft')  # Ô đỏ, vạch và chấm trắng
 
     def update(t):  # Đặt khối
-        pos(b, 0, 0.02, 0, 0.4, 0.42); b.scale[1] = 0.14; fx.look(b, lin('#e03131'), 1, 0.15)  # Ô đỏ bo góc, mỏng
-        pos(bar, 0, 0.15, 0.08, 0.07, 0.19); fx.look(bar, lin('#ffffff'), 1, 0.4)  # Vạch trắng của dấu chấm than
-        pos(dot, 0, 0.07, 0.08, 0.07, 0.06); fx.look(dot, lin('#ffffff'), 1, 0.4)  # Chấm trắng
+        pos(b, 0, 0.23, 0, 0.4, 0.42); b.scale[1] = 0.14; fx.look(b, lin('#e03131'), 1, 0.15)  # Ô đỏ bo góc, mỏng
+        pos(bar, 0, 0.28, 0.08, 0.07, 0.2); fx.look(bar, lin('#ffffff'), 1, 0.4)  # Vạch trắng của dấu chấm than
+        pos(dot, 0, 0.11, 0.08, 0.07, 0.07); fx.look(dot, lin('#ffffff'), 1, 0.4)  # Chấm trắng
     fx.update = update; fx.render()  # Vẽ ra file
 
 
