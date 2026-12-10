@@ -290,8 +290,7 @@ function apartmentNew(d) { // Chung cư 6 tầng: ban công lan can 2 màu xen k
   p.push(box(0.4, 0.25, 0.4, '#adb5bd', 0.8, H, -0.95), box(1.0, 0.06, 0.6, '#69db7c', -0.5, H, -0.6), bush(-0.8, -0.6, 0.1), bush(-0.3, -0.5, 0.08, '#f783ac')); // Tum cầu thang, vườn trên mái, bụi cây trên mái
   for (const x of [0.2, 0.45]) p.push(tilt(0.22, 0.02, 0.3, '#1d3557', x, H + 0.1, -0.45, -0.4)); // Tấm pin mặt trời trên mái
   p.push(box(2.9, 0.012, 1.0, '#495057', 0, 0, 0.92)); // Bãi đỗ xe
-  for (let i = 0; i < 6; i++) p.push(box(0.025, 0.014, 0.4, '#f8f9fa', -1.25 + i * 0.5, 0, 1.12)); // Vạch kẻ ô đỗ
-  [['#e63946', -1.0], ['#f8f9fa', -0.5], ['#ffb703', 0.5], ['#457b9d', 1.0]].forEach(([c, x]) => p.push(...car(x, 1.12, c, Math.PI / 2))); // 4 xe đang đậu
+  for (const x of [-1.3, -0.7, -0.3, 0.3, 0.7, 1.3]) p.push(box(0.025, 0.014, 0.4, '#f8f9fa', x, 0, 1.12)); // Vạch kẻ 3 ô đỗ (xe thật đặt riêng ở LOT_CARS)
   p.push(...treeParts(-1.35, 0.25, 0.9), ...treeParts(1.35, 0.25, 0.9)); // 2 cây 2 bên sảnh
   return p; // Trả về các khối
 } // Hết chung cư
@@ -303,8 +302,10 @@ function towerNew(d) { // Cao ốc kính 2 khối giật cấp: khối đế có
   for (const [x, z] of [[-0.87, 0.27], [0.87, 0.27], [-0.87, -1.47], [0.87, -1.47]]) p.push(box(0.06, 2.35, 0.06, d.wall, x, 0.65, z)); // 4 cột viền góc khối dưới
   p.push(box(1.8, 0.04, 1.8, d.wall, 0, 3.0, -0.6), box(1.3, 0.12, 1.3, d.wall, 0, 4.3, -0.6), cyl(0.42, 0.42, 0.04, 12, '#343a40', 0, 4.42, -0.6)); // Sân thượng giật cấp, viền mái, sân trực thăng
   p.push(box(0.05, 0.012, 0.26, '#fab005', -0.08, 4.46, -0.6), box(0.05, 0.012, 0.26, '#fab005', 0.08, 4.46, -0.6), box(0.16, 0.012, 0.05, '#fab005', 0, 4.46, -0.6), cyl(0.015, 0.015, 0.6, 4, '#868e96', 0.5, 4.42, -1.1)); // Chữ H vàng và cột ăng ten
-  [['#e03131', -0.5], ['#fab005', 0], ['#1c7ed6', 0.5]].forEach(([c, x]) => p.push(cyl(0.012, 0.012, 0.7, 4, '#ced4da', x, 0, 1.55), box(0.2, 0.12, 0.01, c, x + 0.1, 0.55, 1.55))); // 3 cột cờ trước quảng trường
-  p.push(...treeParts(-1.55, 1.3, 1.1), ...treeParts(1.55, 1.3, 1.1), ...treeParts(-1.55, 0.6, 0.9), ...treeParts(1.55, 0.6, 0.9), cyl(0.3, 0.32, 0.08, 12, '#adb5bd', 0, 0, 1.35), cyl(0.25, 0.25, 0.09, 12, '#48cae4', 0, 0, 1.35)); // Hàng cây và bồn nước tròn giữa quảng trường
+  [['#e03131', 0.75], ['#fab005', 0.95], ['#1c7ed6', 1.15]].forEach(([c, x]) => p.push(cyl(0.012, 0.012, 0.7, 4, '#ced4da', x, 0, 0.95), box(0.2, 0.12, 0.01, c, x + 0.1, 0.55, 0.95))); // 3 cột cờ cạnh sảnh
+  p.push(...treeParts(-1.55, 0.6, 0.9), ...treeParts(1.55, 0.6, 0.9), cyl(0.2, 0.22, 0.08, 12, '#adb5bd', -1.0, 0, 0.95), cyl(0.16, 0.16, 0.09, 12, '#48cae4', -1.0, 0, 0.95)); // 2 cây và bồn nước nhỏ cạnh sảnh
+  p.push(box(3.9, 0.012, 0.8, '#495057', 0, 0, 1.55)); // Bãi đỗ xe 4 chỗ dọc mặt tiền
+  for (const x of [-1.8, -1.2, -0.8, -0.2, 0.2, 0.8, 1.2, 1.8]) p.push(box(0.025, 0.014, 0.4, '#f8f9fa', x, 0, 1.55)); // Vạch kẻ 4 ô đỗ (xe thật đặt riêng ở LOT_CARS)
   return p; // Trả về các khối
 } // Hết cao ốc
 
@@ -376,7 +377,9 @@ function mallNew(d) { // Trung tâm thương mại: khối lớn có sọc màu,
 } // Hết trung tâm thương mại
 
 export const HOME_CARS = { house_blue: [0.31, 0.3, '#e63946'], house_orange: [0.32, 0.05, '#1c7ed6'], house_red: [0.47, 0.45, '#f8f9fa'], villa: [0.62, 0.3, '#212529'] }; // Nhà có xe riêng: chỗ đậu (x, z trên model) và màu xe; xe thỉnh thoảng lùi ra đường chạy đi rồi về
-export const makeHomeCar = (color) => bake('homecar' + color, () => car(0, 0, color, 0), plainBaked); // Xe riêng của nhà dân khi đang chạy (đầu xe hướng +x)
+export const LOT_CARS = { apartment: [[-1.0, 1.12, '#e63946', 1.6], [0, 1.12, '#f8f9fa', 1.6], [1.0, 1.12, '#1c7ed6', 1.6]], tower: [[-1.5, 1.55, '#212529', 1.6], [-0.5, 1.55, '#e63946', 1.6], [0.5, 1.55, '#f8f9fa', 1.6], [1.5, 1.55, '#1c7ed6', 1.6]] }; // Bãi đỗ nhiều chỗ: mỗi chỗ (x, z trên model, màu xe, độ phóng to cho bằng xe ngoài đường); xe đậu là model riêng nên từng chiếc ra vào độc lập
+export const carSpots = (type) => (HOME_CARS[type] ? [HOME_CARS[type]] : LOT_CARS[type]); // Danh sách chỗ đậu xe riêng của 1 loại công trình (nhà 1 chỗ, chung cư 3, cao ốc 4), không có thì undefined
+export const makeHomeCar = (color, k = 1) => { const m = bake('homecar' + color, () => car(0, 0, color, 0), plainBaked); m.scale.setScalar(k); return m; }; // Xe riêng của nhà dân khi đang chạy (đầu xe hướng +x), k = độ phóng to (xe bãi chung cư to hơn xe nhà)
 const DESIGNS = { house_blue: houseBlue, house_orange: houseOrange, house_wood: houseWood, house_red: houseRed, townhouse, villa: villaNew, apartment: apartmentNew, tower: towerNew, shop: shopNew, restaurant: restaurantNew, market: marketNew, office: officeNew, mall: mallNew }; // Công trình có mẫu riêng (vẽ đúng cỡ ô thật)
 
 const BUILDERS = { power, tree, park, fire, solar, school, cafe: cafeNew, wind, police, water, factory, pagoda, hospital, nuclear, stadium }; // Bảng chọn hàm dựng theo loại công trình

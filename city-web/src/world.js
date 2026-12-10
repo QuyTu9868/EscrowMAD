@@ -1,7 +1,7 @@
 // Phần vẽ thế giới: mặt đất, lưới ô, mảnh đất đã mua, đường, công trình, ô sáng (highlight)
 import * as THREE from 'three'; // Thư viện vẽ 3D
 import { MAP_SIZE, CAP_SIZE, CAP_START, PLOT, PLOTS_PER_SIDE, DIRS, HWY_Z0, HWY_Z1, key, parseKey, isHighway, isWater } from './state.js'; // Hằng số bản đồ và hàm khoá ô
-import { makeBuildingMesh, makeRoadMesh, makeHighway, lampGeo, poolGeo, plainBaked, poolMaterial } from './models.js'; // Hàm dựng model, mẫu đèn đường, vầng sáng đèn
+import { makeBuildingMesh, LOT_CARS, makeHomeCar, makeRoadMesh, makeHighway, lampGeo, poolGeo, plainBaked, poolMaterial } from './models.js'; // Hàm dựng model, mẫu đèn đường, vầng sáng đèn
 import { snowyMaterial } from './look.js'; // Chất liệu có tuyết phủ mùa đông
 import { createScenery } from './scenery.js'; // Cảnh núi, sông hồ, rừng quanh thành phố
 
@@ -88,6 +88,7 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
     const m = makeBuildingMesh(b.def); // Dựng model theo loại
     m.position.set(b.x + b.def.size / 2 - HALF, 0, b.z + b.def.size / 2 - HALF); // Đặt vào tâm vùng nó chiếm
     m.rotation.y = b.rot; // Quay mặt tiền
+    m.userData.lot = (LOT_CARS[b.type] || []).map(([x, z, c, k]) => { const car = makeHomeCar(c, k); car.position.set(x, 0.012, z); car.rotation.y = Math.PI / 2; m.add(car); return car; }); // Xe đậu ở bãi (chung cư, cao ốc) là model con riêng, đầu xe quay vào nhà
     buildingLayer.add(m); buildingMeshes.set(b.id, m); // Thêm vào sân khấu và nhớ lại
   } // Hết vẽ công trình
 
@@ -96,7 +97,7 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
     return new THREE.Vector3(m.position.x, g.boundingBox.max.y, m.position.z); // Tâm công trình, độ cao bằng nóc
   } // Hết hàm nóc
   function removeBuilding(b) { const m = buildingMeshes.get(b.id); if (m) { buildingLayer.remove(m); buildingMeshes.delete(b.id); } } // Xoá model công trình
-  function setCarOut(b, out) { const m = buildingMeshes.get(b.id); if (m) { const n = makeBuildingMesh(b.def, out); m.geometry = n.geometry; m.material = n.material; } } // Đổi model nhà sang bản có hoặc không có xe đậu (xe nhà đang chạy ngoài đường)
+  function setCarOut(b, out, spot = 0) { const m = buildingMeshes.get(b.id); if (m && m.userData.lot.length) m.userData.lot[spot].visible = !out; else if (m) { const n = makeBuildingMesh(b.def, out); m.geometry = n.geometry; m.material = n.material; } } // Đổi model nhà sang bản có hoặc không có xe đậu (xe nhà đang chạy ngoài đường); bãi nhiều chỗ thì chỉ ẩn hoặc hiện xe ở chỗ spot
   function setRotation(b) { const m = buildingMeshes.get(b.id); if (m) m.rotation.y = b.rot; } // Cập nhật hướng mặt tiền
 
   function rebuildAll(city) { // Vẽ lại toàn bộ (khi tải save hoặc chơi ván mới)
