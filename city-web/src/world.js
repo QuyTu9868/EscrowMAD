@@ -1,7 +1,8 @@
 // Phần vẽ thế giới: mặt đất, lưới ô, mảnh đất đã mua, đường, công trình, ô sáng (highlight)
 import * as THREE from 'three'; // Thư viện vẽ 3D
 import { MAP_SIZE, CAP_SIZE, CAP_START, PLOT, PLOTS_PER_SIDE, DIRS, HWY_Z0, HWY_Z1, key, parseKey, isHighway, isWater } from './state.js'; // Hằng số bản đồ và hàm khoá ô
-import { makeBuildingMesh, makeRoadMesh, makeHighway } from './models.js'; // Hàm dựng model
+import { makeBuildingMesh, makeRoadMesh, makeHighway, lampGeo, poolGeo, plainBaked, poolMaterial } from './models.js'; // Hàm dựng model, mẫu đèn đường, vầng sáng đèn
+import { snowyMaterial } from './look.js'; // Chất liệu có tuyết phủ mùa đông
 import { createScenery } from './scenery.js'; // Cảnh núi, sông hồ, rừng quanh thành phố
 
 const HALF = MAP_SIZE / 2; // Nửa bản đồ (250), dùng để đặt ô số 250 vào giữa thế giới 3D
@@ -9,7 +10,7 @@ export const tileToWorld = (x, z) => new THREE.Vector3(x - HALF + 0.5, 0, z - HA
 export const worldToTile = (p) => ({ x: Math.floor(p.x + HALF), z: Math.floor(p.z + HALF) }); // Đổi vị trí 3D ra toạ độ ô
 
 function flatPlane(size, color, y) { // Tạo tấm phẳng nằm ngang
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color })); // Tấm vuông xoay nằm xuống
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), snowyMaterial(new THREE.MeshLambertMaterial({ color }), 'flat')); // Tấm vuông xoay nằm xuống, mùa đông có tuyết
   m.position.y = y; // Đặt độ cao
   return m; // Trả về tấm
 } // Hết hàm tấm phẳng
@@ -26,7 +27,7 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
   scene.add(plotLayer, roadLayer, buildingLayer); // Thêm vào sân khấu
   const highway = makeHighway(HWY_Z0 - HALF, HWY_Z1 + 1 - HALF); highway.position.x = CAP_START + CAP_SIZE / 2 - HALF; highway.position.y = 0.005; scene.add(highway); // Cao tốc 6 làn cố định, nằm ngay dưới mảnh đất đầu
   const roadMeshes = new Map(), buildingMeshes = new Map(); // Tra model theo ô đường và theo id công trình
-  const ownedMat = new THREE.MeshLambertMaterial({ color: '#8cc56d' }); // Màu cỏ của đất đã mua
+  const ownedMat = snowyMaterial(new THREE.MeshLambertMaterial({ color: '#8cc56d' }), 'owned'); // Màu cỏ của đất đã mua (mùa đông có tuyết)
   const gridMat = new THREE.LineBasicMaterial({ color: '#76ad58' }); // Màu đường kẻ lưới ô
   const lockedMat = new THREE.LineBasicMaterial({ color: '#7f9468' }); // Màu viền mảnh đất chưa mua
   const plotGeo = new THREE.PlaneGeometry(PLOT, PLOT).rotateX(-Math.PI / 2); // Tấm cỏ cho 1 mảnh 20x20
@@ -63,7 +64,21 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
       addRoad(city, k); // Dựng model mới đúng kiểu nối
     } // Hết duyệt
     for (const [k, m] of roadMeshes) if (m.userData.ok !== city.connected.has(k)) { roadLayer.remove(m); addRoad(city, k); } // Ô nào vừa nối hoặc vừa mất nối cao tốc thì vẽ lại màu
+    refreshLamps(city); // Đặt lại đèn đường
   } // Hết vẽ đường
+  const MAX_LAMPS = 3000; // Tối đa 3000 đèn đường (đủ cho 100x100 ô)
+  const lamps = new THREE.InstancedMesh(lampGeo(), plainBaked, MAX_LAMPS), pools = new THREE.InstancedMesh(poolGeo(0.55), poolMaterial, MAX_LAMPS); // Khối đèn và khối vầng sáng (vẽ hàng nghìn bản trong 1 lần)
+  lamps.count = pools.count = 0; pools.renderOrder = 2; scene.add(lamps, pools); // Ban đầu chưa có đèn, vầng sáng vẽ sau mặt đường
+  const lampAt = (x, z) => (((x * 73856093) ^ (z * 19349663)) >>> 0) % 3 === 0; // Chọn cố định khoảng 1/3 số ô đường có đèn (cùng ô thì luôn cùng kết quả)
+  function refreshLamps(city) { // Đặt lại đèn đường theo các ô đường hiện có
+    const m = new THREE.Matrix4(); let n = 0; // Ma trận tạm, số đèn
+    for (const k of city.roads) { // Duyệt từng ô đường
+      const [x, z] = parseKey(k); if (!lampAt(x, z) || n >= MAX_LAMPS) continue; // Ô không có đèn thì bỏ qua
+      const p = tileToWorld(x, z); lamps.setMatrixAt(n, m.makeTranslation(p.x + 0.44, 0.03, p.z - 0.44)); pools.setMatrixAt(n, m.makeTranslation(p.x + 0.28, 0.06, p.z - 0.44)); n++; // Cột đèn ở góc vỉa hè, vầng sáng ngay dưới bóng đèn
+    } // Hết duyệt
+    lamps.count = pools.count = n; lamps.instanceMatrix.needsUpdate = pools.instanceMatrix.needsUpdate = true; // Cập nhật số đèn
+  } // Hết đặt đèn
+
   function addRoad(city, k) { // Dựng và đặt 1 ô đường
     const [x, z] = parseKey(k), ok = city.connected.has(k), m = makeRoadMesh(roadMask(city, x, z), ok, isWater(x, z)); // Đường chưa nối cao tốc có màu đỏ sẫm, ô trên sông thì thành cầu
     m.userData.ok = ok; m.position.copy(tileToWorld(x, z)); roadLayer.add(m); roadMeshes.set(k, m); // Nhớ trạng thái nối và đặt vào đúng ô
@@ -110,5 +125,5 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
     return { minX: CAP_START + a * PLOT - HALF, maxX: CAP_START + (b + 1) * PLOT - HALF, minZ: CAP_START + c * PLOT - HALF, maxZ: CAP_START + (d + 1) * PLOT - HALF }; // Đổi ra toạ độ 3D
   } // Hết khung bao
 
-  return { scenery, topOf, rebuildPlots, refreshRoads, addBuilding, removeBuilding, setRotation, rebuildAll, showHighlight, showMarker, hideMarker, ownedBounds }; // Các hàm cho file khác dùng
+  return { scenery, lamps, topOf, rebuildPlots, refreshRoads, addBuilding, removeBuilding, setRotation, rebuildAll, showHighlight, showMarker, hideMarker, ownedBounds }; // Các hàm cho file khác dùng
 } // Hết tạo thế giới

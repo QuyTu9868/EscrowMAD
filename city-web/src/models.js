@@ -2,14 +2,23 @@
 import * as THREE from 'three'; // Thư viện vẽ 3D
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; // Hàm gộp nhiều khối thành 1 (có sẵn trong Three.js) để điện thoại vẽ nhanh hơn
 
-const bakedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); // 1 chất liệu dùng chung, màu lấy từ từng đỉnh của khối
-const nightUniform = { value: 0 }; // Độ tối của trời (0 ban ngày, 1 nửa đêm), dùng chung cho mọi model
-bakedMaterial.onBeforeCompile = (sh) => { // Sửa chương trình vẽ của chất liệu: ban đêm cửa kính và đèn xe sáng vàng
-  sh.uniforms.uNight = nightUniform; // Gắn độ tối vào chương trình vẽ
-  sh.vertexShader = 'attribute float glow;\nvarying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;'); // Mỗi đỉnh mang cờ "có sáng ban đêm không"
-  sh.fragmentShader = 'uniform float uNight;\nvarying float vGlow;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.82, 0.42), vGlow * uNight);\n#include <dithering_fragment>'); // Chỗ có cờ thì pha màu đèn vàng theo độ tối
-}; // Hết sửa chương trình vẽ
-export const setNight = (v) => { nightUniform.value = v; }; // Đặt độ tối (gọi từ vòng lặp game)
+import { U, addSnow } from './look.js'; // Các giá trị dùng chung (độ tối, tuyết) và hàm thêm tuyết phủ
+
+function makeBaked(snow) { // Tạo chất liệu dùng chung, màu lấy từ từng đỉnh của khối; snow = có phủ tuyết mùa đông không
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); // Chất liệu mặt phẳng low-poly
+  m.onBeforeCompile = (sh) => { // Sửa chương trình vẽ của chất liệu: ban đêm cửa kính và đèn sáng vàng
+    sh.uniforms.uNight = U.night; // Gắn độ tối vào chương trình vẽ
+    if (snow) addSnow(sh); // Công trình thì có tuyết phủ mái
+    sh.vertexShader = 'attribute float glow;\nvarying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;'); // Mỗi đỉnh mang cờ "có sáng ban đêm không"
+    sh.fragmentShader = 'uniform float uNight;\nvarying float vGlow;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.82, 0.42), vGlow * uNight);\n#include <dithering_fragment>'); // Chỗ có cờ thì pha màu đèn vàng theo độ tối
+  }; // Hết sửa chương trình vẽ
+  m.customProgramCacheKey = () => 'baked-' + snow; // Tên riêng cho 2 bản (có tuyết, không tuyết) để Three.js không nhầm
+  return m; // Trả về chất liệu
+} // Hết tạo chất liệu
+const bakedMaterial = makeBaked(true); // Chất liệu cho công trình (có tuyết phủ mái)
+export const plainBaked = makeBaked(false); // Chất liệu cho đường, xe, đèn (không phủ tuyết để đường luôn nhìn rõ)
+export const poolMaterial = new THREE.MeshBasicMaterial({ color: '#ffcf70', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }); // Vầng sáng đèn đường hắt xuống đất, chỉ hiện ban đêm
+export const setNight = (v) => { U.night.value = v; poolMaterial.opacity = v * 0.55; }; // Đặt độ tối (gọi từ vòng lặp game), vầng sáng đèn đường sáng dần khi tối
 const GLOWING = new Set(['#cfe8ff', '#fff3b0', '#bde0fe', '#fff3bf']); // Các màu sẽ sáng ban đêm: kính cửa sổ, đèn pha xe, kính xe, đèn sân vận động
 const geoCache = new Map(); // Kho lưu khối đã gộp, cùng loại thì dùng lại không dựng lại
 const matCache = new Map(); // Kho lưu chất liệu theo màu (dùng cho người, vì người cần cử động tay chân)
@@ -26,9 +35,9 @@ const box = (w, h, d, color, x, y, z) => paint(new THREE.BoxGeometry(w, h, d).tr
 const cyl = (rt, rb, h, seg, color, x, y, z) => paint(new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y + h / 2, z), color); // Khối trụ, đáy đặt ở độ cao y
 const wheel = (x, z) => paint(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 8).rotateX(Math.PI / 2).translate(x, 0.055, z), '#222222'); // Bánh xe: trụ dẹt nằm ngang, màu đen
 
-function bake(name, build) { // Gộp các khối thành 1 model, có lưu lại để dùng chung
+function bake(name, build, material = bakedMaterial) { // Gộp các khối thành 1 model, có lưu lại để dùng chung
   if (!geoCache.has(name)) geoCache.set(name, mergeGeometries(build())); // Chưa có trong kho thì dựng và gộp
-  return new THREE.Mesh(geoCache.get(name), bakedMaterial); // Tạo vật thể mới dùng khối trong kho
+  return new THREE.Mesh(geoCache.get(name), material); // Tạo vật thể mới dùng khối trong kho
 } // Hết hàm gộp
 
 const GLASS = '#cfe8ff', DOOR = '#6b4226', PAD = '#d6ccc2'; // Màu kính, cửa gỗ, nền gạch dùng chung
@@ -223,7 +232,7 @@ export function makeRoadMesh(mask, ok = true, bridge = false) { // Tạo ô đư
       for (const [x, z] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) parts.push(box(0.08, 0.2, 0.08, '#ced4da', x, 0, z)); // 4 cột nhỏ ở 4 góc lan can
     } // Hết phần cầu
     return parts; // Trả về các khối
-  }); // Hết dựng đường
+  }, plainBaked); // Hết dựng đường (đường không phủ tuyết)
 } // Hết hàm đường
 
 const PEOPLE = [ // 5 mẫu người dân
@@ -289,7 +298,76 @@ export function makeHighway(z0, z1) { // Cao tốc 6 làn chạy ngang hết b�
       for (let x = -150; x < 150; x += 1.5) parts.push(box(0.6, 0.05, 0.03, '#f8f9fa', x, 0, z)); // Vạch đứt khúc dài 0,6 cách 1,5 (chỉ vẽ đoạn giữa cho nhẹ máy)
     } // Hết vạch làn
     return parts; // Trả về các khối
-  }); // Hết dựng cao tốc
+  }, plainBaked); // Hết dựng cao tốc (không phủ tuyết)
 } // Hết hàm cao tốc
 export const highwayLanes = (z0, z1) => { const W = z1 - z0, mid = (z0 + z1) / 2, lane = (W / 2 - 0.15) / 3; return [0, 1, 2].map((i) => mid + 0.1 + lane * (i + 0.5)).concat([0, 1, 2].map((i) => mid - 0.1 - lane * (i + 0.5))); }; // Tâm 6 làn: 3 làn đầu phía Nam (xe chạy sang Đông), 3 làn sau phía Bắc (xe chạy sang Tây)
 export const makeThief = () => makePerson(THIEF); // Tạo kẻ trộm cho minigame Bắt trộm
+
+// ===== Model trang trí cho cảnh sống động (đèn, thú, chim, thuyền, tàu, trực thăng, khinh khí cầu, mây) =====
+const LAMP = '#fff3b0'; // Màu bóng đèn (nằm trong nhóm sáng ban đêm)
+export const lampGeo = () => mergeGeometries([cyl(0.022, 0.03, 0.62, 5, '#495057', 0, 0, 0), box(0.2, 0.03, 0.04, '#495057', -0.08, 0.6, 0), box(0.09, 0.05, 0.07, LAMP, -0.16, 0.56, 0)]); // Đèn đường nhỏ: cột, cần ngang, bóng đèn (đèn chìa về phía -x)
+export const hwyLampGeo = () => mergeGeometries([cyl(0.04, 0.05, 1.3, 6, '#6c757d', 0, 0, 0), box(1.1, 0.04, 0.06, '#6c757d', 0, 1.28, 0), box(0.16, 0.06, 0.12, LAMP, -0.5, 1.22, 0), box(0.16, 0.06, 0.12, LAMP, 0.5, 1.22, 0)]); // Đèn cao tốc: cột cao giữa dải phân cách, 2 cần chìa sang 2 chiều đường
+export const poolGeo = (r) => new THREE.CircleGeometry(r, 16).rotateX(-Math.PI / 2); // Vầng sáng tròn nằm trên mặt đất
+
+const rigBake = (name, parts) => bake(name, () => parts.map(([w, h, d, color, x, y, z]) => box(w, h, d, color, x, y - h / 2, z)), plainBaked); // Gộp các khối (toạ độ là tâm khối) thành 1 vật thể để vẽ 1 lần
+function pivot(g, x, y, z, mesh) { const p = new THREE.Group(); p.position.set(x, y, z); if (mesh) p.add(mesh); g.add(p); return p; } // Tạo khớp xoay (chân, cánh, cổ) gắn vào nhóm, kèm phần model đi theo khớp
+
+export function makeDeer(buck) { // Con hươu, mặt nhìn về +z; buck = hươu đực có gạc
+  const C = '#a0703f', g = new THREE.Group(); g.add(rigBake('deerBody', [[0.2, 0.18, 0.5, C, 0, 0.36, 0], [0.12, 0.08, 0.06, '#f8f9fa', 0, 0.42, -0.26]])); // Thân nâu và đuôi trắng (gộp 1 khối)
+  const legs = [[-0.07, 0.17], [0.07, 0.17], [-0.07, -0.17], [0.07, -0.17]].map(([x, z]) => pivot(g, x, 0.3, z, rigBake('deerLeg', [[0.05, 0.3, 0.05, '#7f5539', 0, -0.15, 0]]))); // 4 chân có khớp ở hông
+  const head = [[0.09, 0.22, 0.09, C, 0, 0.1, 0.02], [0.11, 0.11, 0.2, C, 0, 0.22, 0.1], [0.05, 0.05, 0.04, '#212529', 0, 0.22, 0.21], [0.04, 0.08, 0.02, C, -0.06, 0.3, 0.04], [0.04, 0.08, 0.02, C, 0.06, 0.3, 0.04]]; // Cổ, đầu, mũi đen, 2 tai
+  if (buck) head.push([0.02, 0.16, 0.02, '#d9c7a6', -0.05, 0.36, 0.04], [0.02, 0.16, 0.02, '#d9c7a6', 0.05, 0.36, 0.04], [0.1, 0.02, 0.02, '#d9c7a6', -0.07, 0.4, 0.04], [0.1, 0.02, 0.02, '#d9c7a6', 0.07, 0.4, 0.04]); // Gạc hươu đực
+  const neck = pivot(g, 0, 0.42, 0.22, rigBake(buck ? 'deerHeadB' : 'deerHead', head)); // Cổ và đầu gộp 1 khối, xoay quanh khớp cổ
+  g.userData = { legs, neck }; g.scale.setScalar(1.2); return g; // Nhớ chân và cổ để làm động tác đi, cúi ăn cỏ
+} // Hết hươu
+
+export function makeBird() { // Con chim nhỏ, bay về hướng +x
+  const g = new THREE.Group(); g.add(rigBake('birdBody', [[0.18, 0.06, 0.07, '#343a40', 0, 0, 0], [0.06, 0.05, 0.05, '#212529', 0.11, 0.02, 0], [0.04, 0.02, 0.02, '#f4a261', 0.15, 0.02, 0]])); // Thân, đầu, mỏ cam (gộp 1 khối)
+  const wings = [-1, 1].map((s) => pivot(g, 0, 0.02, s * 0.03, rigBake(s < 0 ? 'wingL' : 'wingR', [[0.1, 0.015, 0.2, '#495057', 0, 0, s * 0.1]]))); // 2 cánh có khớp ở vai
+  g.userData = { wings }; return g; // Nhớ cánh để vỗ
+} // Hết chim
+
+const BOATS = [ // 3 mẫu thuyền, mũi hướng +x
+  () => [box(0.7, 0.12, 0.28, '#f8f9fa', 0, 0, 0), box(0.7, 0.03, 0.29, '#1d70b8', 0, 0.06, 0), box(0.12, 0.06, 0.2, '#f8f9fa', 0.38, 0.03, 0), box(0.26, 0.14, 0.22, '#bde0fe', -0.05, 0.12, 0), box(0.28, 0.02, 0.24, '#f8f9fa', -0.05, 0.26, 0)], // Ca nô trắng sọc xanh, cabin kính
+  () => [box(0.6, 0.1, 0.24, '#8d5524', 0, 0, 0), box(0.62, 0.02, 0.26, '#6b4226', 0, 0.1, 0), cyl(0.012, 0.012, 0.75, 4, '#6b4226', 0.02, 0.1, 0), paint(new THREE.ConeGeometry(0.22, 0.6, 3).scale(1, 1, 0.12).translate(-0.12, 0.45, 0), '#f8f9fa')], // Thuyền buồm gỗ, buồm trắng
+  () => [box(0.5, 0.08, 0.2, '#e76f51', 0, 0, 0), box(0.5, 0.02, 0.22, '#f4a261', 0, 0.08, 0), box(0.05, 0.03, 0.18, '#6b4226', 0, 0.07, 0)], // Thuyền chèo nhỏ màu cam
+]; // Hết mẫu thuyền
+export const BOAT_KINDS = BOATS.length; // Số mẫu thuyền
+export const makeBoat = (i) => bake('boat' + i, BOATS[i], plainBaked); // Tạo thuyền mẫu i
+export const makeWake = () => bake('wake', () => [box(0.6, 0.01, 0.05, '#f1faee', -0.6, 0.04, 0.12).rotateY(-0.22), box(0.6, 0.01, 0.05, '#f1faee', -0.6, 0.04, -0.12).rotateY(0.22), box(0.4, 0.01, 0.1, '#e9f5fb', -0.55, 0.04, 0)], plainBaked); // Vệt nước trắng chữ V sau đuôi thuyền
+
+export function makeTrainCar(loco) { // 1 toa tàu hoả, đầu hướng +x; loco = đầu máy
+  return bake(loco ? 'loco' : 'wagon', () => { // Mỗi loại chỉ dựng 1 lần
+    const parts = [box(1.5, 0.1, 0.42, '#343a40', 0, 0.08, 0)]; // Sàn toa và gầm
+    for (const x of [-0.5, 0.5]) for (const z of [-0.16, 0.16]) parts.push(paint(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 8).rotateX(Math.PI / 2).translate(x, 0.08, z), '#212529')); // 4 bánh sắt
+    if (loco) parts.push(box(1.0, 0.42, 0.4, '#c1121f', -0.2, 0.18, 0), box(0.45, 0.3, 0.4, '#c1121f', 0.5, 0.18, 0), box(0.2, 0.16, 0.41, '#bde0fe', -0.45, 0.36, 0), box(0.04, 0.12, 0.3, '#bde0fe', 0.73, 0.32, 0), box(1.52, 0.05, 0.42, '#ffd60a', 0, 0.26, 0), box(0.04, 0.06, 0.08, LAMP, 0.74, 0.22, 0)); // Đầu máy đỏ: thân, mũi, cửa kính lái, kính trước, sọc vàng, đèn pha
+    else { parts.push(box(1.44, 0.4, 0.4, '#2a9d8f', 0, 0.18, 0), box(1.48, 0.05, 0.42, '#264653', 0, 0.58, 0)); for (let x = -0.5; x <= 0.51; x += 0.25) for (const z of [0.201, -0.201]) parts.push(box(0.17, 0.13, 0.01, '#cfe8ff', x, 0.36, z)); } // Toa khách xanh, mái sẫm, dãy cửa sổ 2 bên (sáng ban đêm)
+    return parts; // Trả về các khối
+  }, plainBaked); // Không phủ tuyết
+} // Hết toa tàu
+
+export function makeHelicopter() { // Trực thăng, mũi hướng +x
+  const g = new THREE.Group(); // Nhóm chứa
+  g.add(bake('heli', () => [box(0.7, 0.32, 0.34, '#e63946', 0, 0.12, 0), box(0.24, 0.24, 0.3, '#bde0fe', 0.38, 0.16, 0), box(0.8, 0.08, 0.08, '#e63946', -0.7, 0.3, 0), box(0.08, 0.22, 0.04, '#f8f9fa', -1.08, 0.32, 0), box(0.8, 0.03, 0.03, '#495057', 0, 0, 0.16), box(0.8, 0.03, 0.03, '#495057', 0, 0, -0.16), box(0.03, 0.12, 0.03, '#495057', 0, 0.03, 0.16), box(0.03, 0.12, 0.03, '#495057', 0, 0.03, -0.16), cyl(0.03, 0.03, 0.1, 6, '#495057', 0, 0.44, 0)], plainBaked)); // Thân đỏ, kính buồng lái, đuôi, cánh đuôi, 2 càng đáp
+  const rotor = bake('rotor', () => [box(1.8, 0.015, 0.07, '#212529', 0, 0, 0), box(0.07, 0.015, 1.8, '#212529', 0, 0, 0)], plainBaked); rotor.position.y = 0.54; g.add(rotor); // Cánh quạt chính hình chữ thập
+  const tail = bake('tailrotor', () => [box(0.36, 0.04, 0.012, '#212529', 0, 0, 0)], plainBaked); tail.position.set(-1.08, 0.36, 0.04); g.add(tail); // Cánh quạt đuôi
+  const blink = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: '#ff2d2d' })); blink.position.set(-1.1, 0.45, 0); g.add(blink); // Đèn đỏ nhấp nháy ở đuôi
+  g.userData = { rotor, tail, blink }; return g; // Nhớ cánh quạt và đèn để làm chuyển động
+} // Hết trực thăng
+
+export function makeBalloon(colors) { // Khinh khí cầu có các múi màu xen kẽ
+  const env = new THREE.SphereGeometry(1, 12, 10).scale(1, 1.2, 1); env.deleteAttribute('uv'); const geo = env.toNonIndexed(); // Quả cầu hơi dài theo chiều đứng
+  const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color(); // Mảng màu cho từng đỉnh
+  for (let i = 0; i < p.count; i += 3) { const a = Math.atan2((p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3); c.set(colors[Math.floor((a + Math.PI) / (Math.PI * 2) * 12) % colors.length]); for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3); } // Tô màu từng tam giác theo múi (góc quanh trục đứng)
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(p.count), 1)); geo.translate(0, 1.9, 0); // Gắn màu, cờ không sáng, nâng quả cầu lên trên giỏ
+  const g = new THREE.Group(); g.add(new THREE.Mesh(geo, plainBaked)); // Quả cầu
+  g.add(bake('basket', () => [box(0.36, 0.28, 0.36, '#8d5524', 0, 0, 0), box(0.4, 0.04, 0.4, '#6b4226', 0, 0.28, 0), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => box(0.015, 0.7, 0.015, '#495057', x * 0.17, 0.3, z * 0.17)), cyl(0.06, 0.08, 0.08, 6, '#ffb703', 0, 0.4, 0)], plainBaked)); // Giỏ mây, 4 dây, đầu đốt lửa vàng
+  return g; // Trả về khinh khí cầu
+} // Hết khinh khí cầu
+
+export function cloudGeo(rand) { // Đám mây low-poly ghép từ vài khối 20 mặt
+  const parts = []; const n = 4 + Math.floor(rand() * 3); // Số cục mây
+  for (let i = 0; i < n; i++) { const r = 1.6 + rand() * 1.6, g = new THREE.IcosahedronGeometry(r, 0); g.translate((i - n / 2) * 2 + rand(), rand() * 0.8, (rand() - 0.5) * 2.5); g.scale(1, 0.6, 1); parts.push(g); } // Các cục tròn dẹt nối nhau theo chiều ngang
+  return mergeGeometries(parts); // Gộp thành 1 đám mây
+} // Hết mây
+export { box as mbox, cyl as mcyl }; // Cho file cảnh dùng chung hàm dựng khối hộp và khối trụ có màu

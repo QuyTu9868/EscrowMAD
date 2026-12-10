@@ -19,6 +19,7 @@
 - Kích thước công trình: công trình cấp càng cao càng to, càng đắt, càng nhiều vàng, tối đa 4x4. Nhà máy và nhà máy điện giữ cỡ. Nâng cấp Lv1-5 chỉ tăng sản lượng. Bán được 50% vàng đã bỏ ra (quyết 12/2026).
 - Cao tốc 6 làn chạy ngang bản đồ ở mép dưới mảnh đất đầu, cố định. Mọi đường phải nối ra cao tốc mới được tính (quyết 12/2026).
 - Cảnh bản đồ (quyết 12/2026): vẽ hết bằng Three.js. Mảnh đất chưa mua là rừng, mua đất thì rừng tự biến mất. Rìa bản đồ là dãy núi cao có tuyết, cao tốc vào hầm xuyên núi. Sông cắt ngang vùng chơi (cột mảnh đất bên trái mảnh đầu), chảy từ khe núi phía Bắc xuống hồ lớn phía Nam; ô sông không xây nhà, làm đường qua thành cầu giá 40 vàng/ô. Camera thu nhỏ xa hơn (tới 150) để ngắm toàn cảnh, có sương mù xa.
+- Cảnh sống động (quyết 12/2026): chỉ trang trí, không đổi luật. Gồm nước gợn, cây lắc, mây, chim, đèn đường, thuyền, tàu hoả (đường ray phía Bắc, hầm 2 đầu), hươu, thác nước, mùa và thời tiết, khói nhà máy, đài phun nước, người ở quán và công viên, trực thăng và khinh khí cầu (không làm sân bay vì sẽ đổi luật). Mùa tính theo đồng hồ thật, mỗi mùa 40 phút.
 - Người và xe chỉ trang trí, phản ứng theo sự kiện (cháy, bão, động đất, ăn mừng).
 - Người dân đi loanh quanh: 4-5 model.
 - Save chừa sẵn lớp `cities` để sau thêm thành phố thứ hai.

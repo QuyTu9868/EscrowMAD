@@ -6,6 +6,7 @@ import { createCameraControls } from './camera.js'; // Camera cảm ứng
 import { createAgents } from './agents.js'; // Người và xe
 import { createUI } from './ui.js'; // Giao diện
 import { loadSave, newSave, writeSave } from './save.js'; // Lưu và tải
+import { createLife } from './life.js'; // Cảnh sống động: mây, chim, thuyền, tàu, hươu, thời tiết, mùa
 import { createEffects } from './effects.js'; // Hiệu ứng pixel art (pixelfx)
 import { BUILDINGS, DISASTER, SECOND_CITY, DAY_LENGTH, THIEF, BRIDGE_COST } from './data/buildings.js'; // Danh sách công trình, số liệu thảm hoạ, thành phố 2, ngày đêm, trộm, giá cầu
 import { createSound } from './sound.js'; // Âm thanh
@@ -29,6 +30,7 @@ let city = createCity(save.cities[save.currentCity]); // Dựng thành phố đa
 const world = createWorld(scene); world.rebuildAll(city); // Vẽ thế giới
 const agents = createAgents(scene); // Tạo người và xe
 const effects = createEffects(scene); // Tạo bộ hiệu ứng
+const life = createLife(scene, { effects, sound: { play: (n, v) => sound.play(n, v) }, isOwned: (x, z) => isOwned(city, x, z) }); // Cảnh sống động (sound tạo sau nên gọi qua hàm)
 const fireFx = new Map(); // Ngọn lửa đang cháy trên từng công trình (theo id)
 function stopFire(b) { const f = fireFx.get(b.id); if (f) { f.stop(); fireFx.delete(b.id); } } // Tắt hiệu ứng lửa của 1 công trình
 const groundOf = (b) => { const p = world.topOf(b); p.y = 0.05; return p; }; // Vị trí mặt đất ngay giữa công trình
@@ -149,7 +151,7 @@ function switchCity(id) { // Chuyển sang thành phố khác
   for (const f of fireFx.values()) f.stop(); fireFx.clear(); agents.reset(); effects.clearBadges(); ui.showInfo(city, null); // Dọn lửa, người xe, dấu báo, bảng thông tin
   save.currentCity = id; const data = save.cities[id]; city = createCity(data); // Đổi thành phố và dựng nó
   const got = applyOffline(city, data.savedAt ? (Date.now() - data.savedAt) / 1000 : 0); // Tính vàng sinh ra lúc vắng
-  world.rebuildAll(city); world.hideMarker(); roadStart = null; setStormLook(false); // Vẽ lại thế giới
+  world.rebuildAll(city); world.hideMarker(); roadStart = null; life.reset(); // Vẽ lại thế giới, cảnh sống tìm lại công trình
   controls.reset(startCenter().x - 0.5, startCenter().z - 0.5); ui.renderToolbar(city, tool); ui.updateHud(city); updateMenuText(); saveNow(); // Đưa camera về giữa, vẽ lại giao diện, lưu
   ui.say('Đang ở ' + city.name + (got > 0 ? '. Trong lúc vắng sinh được ' + got + ' vàng' : ''), 4000); // Báo đã chuyển
 } // Hết chuyển thành phố
@@ -159,7 +161,7 @@ function saveNow() { save.cities[save.currentCity] = toData(city); return writeS
 function newGame() { // Chơi lại từ đầu
   save.cities[save.currentCity] = newCityData(city.name); city = createCity(save.cities[save.currentCity]); // Tạo thành phố mới
   for (const f of fireFx.values()) f.stop(); fireFx.clear(); // Tắt mọi ngọn lửa
-  agents.reset(); effects.clearBadges(); ui.showInfo(city, null); world.rebuildAll(city); world.hideMarker(); roadStart = null; setStormLook(false); // Xoá người xe, vẽ lại, tắt bão
+  agents.reset(); effects.clearBadges(); ui.showInfo(city, null); world.rebuildAll(city); world.hideMarker(); roadStart = null; life.reset(); // Xoá người xe, vẽ lại, cảnh sống tìm lại công trình
   controls.reset(startCenter().x - 0.5, startCenter().z - 0.5); ui.renderToolbar(city, tool); saveNow(); ui.say('Đã bắt đầu ván mới'); // Đưa camera về giữa, lưu ngay
 } // Hết ván mới
 
@@ -173,12 +175,11 @@ document.addEventListener('visibilitychange', () => { // Rời đi hoặc quay l
 
 const SKY = new THREE.Color('#9fd3e8'), STORM_SKY = new THREE.Color('#5d6d7a'); // Màu trời thường và trời bão
 const NIGHT_SKY = new THREE.Color('#14213d'); let dayTime = DAY_LENGTH * 0.8; // Màu trời đêm, giờ trong ngày (bắt đầu buổi sáng)
-function setStormLook(on) { effects.setRain(on); } // Bão thì bật mưa (màu trời và ánh sáng tính trong updateSky)
 function updateSky(dt) { // Ngày đêm: mỗi DAY_LENGTH giây trời sáng rồi tối 1 vòng
   dayTime += dt; const light = 0.5 + 0.5 * Math.cos((dayTime % DAY_LENGTH) / DAY_LENGTH * Math.PI * 2); // Độ sáng 1 lúc trưa, 0 lúc nửa đêm
   const night = Math.min(1, Math.max(0, (0.45 - light) / 0.35)), storm = city.storm > 0; // Độ tối 0..1 và có đang bão không
-  scene.background.copy(SKY).lerp(NIGHT_SKY, night); if (storm) scene.background.lerp(STORM_SKY, 0.7); scene.fog.color.copy(scene.background); // Màu trời: pha xanh ngày với xanh đêm, bão thì xám; sương mù cùng màu trời
-  sun.intensity = (storm ? 0.6 : 2.0) * (1 - 0.8 * night); sky.intensity = (storm ? 0.6 : 1.3) * (1 - 0.55 * night); // Nắng và ánh sáng nền giảm khi tối hoặc bão
+  scene.background.copy(SKY).lerp(NIGHT_SKY, night); scene.background.lerp(STORM_SKY, storm ? 0.7 : life.gray); scene.fog.color.copy(scene.background); // Màu trời: pha xanh ngày với xanh đêm, bão thì xám; sương mù cùng màu trời
+  sun.intensity = (storm ? 0.6 : 2.0 - 1.1 * life.gray) * (1 - 0.8 * night); sky.intensity = (storm ? 0.6 : 1.3) * (1 - 0.55 * night); // Nắng và ánh sáng nền giảm khi tối hoặc bão, trời mưa hay sương thì nắng yếu đi
   setNight(Math.max(night, storm ? 0.5 : 0)); // Cửa sổ và đèn xe sáng lên khi tối (bão cũng hơi tối)
 } // Hết ngày đêm
 let shake = 0; // Thời gian còn rung màn hình (động đất)
@@ -191,8 +192,8 @@ function handleEvent(ev) { // Xử lý sự kiện từ luật chơi
   else if (ev.type === 'fire') { sound.play('fire'); stopFire(ev.building); fireFx.set(ev.building.id, effects.spawn('fire', world.topOf(ev.building), { scale: Math.min(ev.building.def.size, 2) })); ui.say((ev.spread ? 'Lửa lan sang ' : 'CHÁY! ') + ev.building.def.name + '. Chạm vào để dập (' + DISASTER.extinguishCost + ' vàng)', 4500); } // Bắt đầu cháy
   else if (ev.type === 'fireOut') { sound.play('splash'); stopFire(ev.building); effects.spawn('splash', groundOf(ev.building)); ui.say('Trạm cứu hoả đã dập lửa ' + ev.building.def.name); } // Trạm cứu hoả dập xong
   else if (ev.type === 'burned') { const p = groundOf(ev.building); stopFire(ev.building); world.removeBuilding(ev.building); effects.setBadge(ev.building.id, null); effects.spawn('burnDown', p); ui.say(ev.building.def.name + ' đã cháy sập!', 3500); } // Nhà cháy sập
-  else if (ev.type === 'storm') { setStormLook(true); ui.say('BÃO! Điện và sản lượng vàng giảm trong ' + DISASTER.stormTime + ' giây', 4000); } // Bão tới
-  else if (ev.type === 'stormEnd') { setStormLook(false); ui.say('Bão đã tan'); } // Bão tan
+  else if (ev.type === 'storm') { ui.say('BÃO! Điện và sản lượng vàng giảm trong ' + DISASTER.stormTime + ' giây', 4000); } // Bão tới
+  else if (ev.type === 'stormEnd') { ui.say('Bão đã tan'); } // Bão tan
   else if (ev.type === 'thief') { sound.play('thief'); ui.say('CÓ TRỘM! Kẻ đồ đen đang chạy trên đường. Chạm vào hắn trong ' + THIEF.escapeTime + ' giây để bắt', 5000); } // Trộm xuất hiện
   else if (ev.type === 'thiefEscaped') { effects.setBadge('thief', null); sound.play('error'); ui.say('Trộm đã thoát' + (ev.lost ? ', mất ' + ev.lost + ' vàng' : ''), 3500); } // Trộm thoát
   else if (ev.type === 'daily') { effects.screen('confetti'); sound.play('mission'); ui.say('Xong nhiệm vụ hằng ngày: ' + ev.task.text + '. Thưởng ' + ev.task.reward + ' vàng!', 3500); } // Xong nhiệm vụ hằng ngày
@@ -215,6 +216,7 @@ function loop() { // Vòng lặp game, chạy khoảng 60 lần mỗi giây
   time += dt; // Cộng tổng thời gian
   for (const ev of tick(city, dt)) handleEvent(ev); // Chạy kinh tế, nhiệm vụ, thảm hoạ rồi xử lý các sự kiện
   effects.update(dt); updateSky(dt); // Chạy các hiệu ứng pixel, đổi màu trời theo giờ
+  for (const m of life.update(dt, city, controls.target, controls.distance)) ui.say(m, 3000); // Cảnh sống động: mây, chim, thuyền, tàu, hươu, thời tiết, mùa (báo khi đổi mùa, đổi thời tiết)
   const tp = agents.thiefAt(); if (tp && city.thief) effects.setBadge('thief', 'warn', { x: tp.x, y: tp.y + 0.55, z: tp.z }); // Dấu "!" đỏ bay theo đầu kẻ trộm
   if (city.storm > 0 && Math.random() < dt / 3 && city.buildings.size) { const all = [...city.buildings.values()], b = all[Math.floor(Math.random() * all.length)], p = groundOf(b); p.x += Math.random() * 6 - 3; p.z += Math.random() * 6 - 3; effects.spawn('lightning', p); sound.play('thunder', 0.6); } // Trong bão, khoảng 3 giây có 1 tia sét đánh xuống gần 1 công trình
   if (shake > 0) { shake -= dt; controls.apply(); if (shake > 0) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.6)); } // Động đất: rung camera, hết rung thì đặt camera về chỗ cũ
@@ -226,4 +228,4 @@ function loop() { // Vòng lặp game, chạy khoảng 60 lần mỗi giây
 } // Hết vòng lặp
 loop(); // Bắt đầu chạy
 
-window.game = { setDay: (t) => { dayTime = t; }, save, sound, tutor, switchCity, effects, fireFx, get city() { return city; }, tapTile, selectTool, controls, camera, agents, saveNow, disaster: (k) => { const ev = []; startDisaster(city, k, ev); ev.forEach(handleEvent); } }; // Mở cửa cho công cụ test tự động điều khiển game
+window.game = { setDay: (t) => { dayTime = t; }, save, sound, tutor, switchCity, effects, fireFx, get city() { return city; }, tapTile, selectTool, controls, camera, renderer, world, life, agents, saveNow, disaster: (k) => { const ev = []; startDisaster(city, k, ev); ev.forEach(handleEvent); } }; // Mở cửa cho công cụ test tự động điều khiển game

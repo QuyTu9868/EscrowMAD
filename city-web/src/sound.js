@@ -16,6 +16,7 @@ export const SOUND_FILES = { // Tên âm thanh trong game -> tên file cần đ�
   quake: 'quake.ogg', // Động đất
   thief: 'thief.ogg', // Trộm xuất hiện
   catch: 'catch.ogg', // Bắt được trộm
+  train: 'train.ogg', // Còi tàu hoả khi tàu ra khỏi hầm
 }; // Hết danh sách
 const MUSIC_FILE = 'music.ogg'; // Nhạc nền phát lặp lại
 const MUTE_KEY = 'thanh-pho-nho-mute'; // Ngăn lưu lựa chọn tắt tiếng

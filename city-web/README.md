@@ -15,6 +15,8 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - **Cao tốc 6 làn**: chạy ngang bản đồ ngay mép dưới mảnh đất đầu, có sẵn, không xoá được. Mọi đường phải nối ra cao tốc mới được tính. Đường chưa nối có màu đỏ sẫm.
 - **Sông và cầu**: một con sông uốn lượn chảy dọc qua cột mảnh đất bên trái mảnh đầu. Không xây nhà trên sông; làm đường qua ô sông sẽ thành cầu (40 vàng/ô).
 - **Cảnh quanh thành phố**: mảnh đất chưa mua là rừng (mua đất thì rừng biến mất), quanh vùng chơi là rừng và hồ, rìa bản đồ là núi cao có tuyết, cao tốc chui vào hầm xuyên núi. Thu nhỏ hết cỡ để ngắm toàn cảnh.
+- **Cảnh sống động** (chỉ trang trí): nước gợn sóng, cây lắc theo gió, mây trôi có bóng, đàn chim (tối thì về tổ), đèn đường và đèn cao tốc sáng ban đêm, thuyền trên sông và hồ, tàu hoả chạy ra từ hầm xuyên núi, hươu trong rừng (mua đất thì hươu chạy đi), thác nước, khói nhà máy, đài phun nước ở công viên, khách ở quán cà phê, trẻ con chơi ở công viên, trực thăng và khinh khí cầu.
+- **Mùa và thời tiết**: 4 mùa, mỗi mùa 40 phút thật (xuân có cây ra hoa hồng, thu lá cam đỏ, đông cây trụi lá và có tuyết phủ mái nhà). Thời tiết đổi vài phút 1 lần: trời quang, mưa, sương mù, tuyết.
 - **Đường**: chạm ô đầu, rồi chạm ô cuối. Đường đi ngang trước rồi đi dọc, tự nối với nhau.
 - **Nhà và cửa hàng**: phải sát đường đã nối cao tốc thì mới có dân và sinh vàng. Chưa nối thì trên nóc hiện dấu "!" đỏ.
 - **Cấp công trình**: nhà cấp càng cao càng to (1x1, 2x2, 3x3, tới 4x4), càng đắt và sinh càng nhiều vàng. Nhà máy và các nhà máy điện giữ cỡ cũ.
@@ -48,6 +50,9 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 | `src/models.js` | Hình dáng nhà, đường, 5 kiểu người, 6 kiểu xe (dựng bằng khối hộp, nón, trụ). Đổi màu, đổi dáng ở đây. |
 | `src/world.js` | Vẽ lưới ô, mảnh đất, đường, cầu, công trình, ô sáng. |
 | `src/scenery.js` | Cảnh vẽ bằng Three.js: địa hình núi ở rìa (tạo bằng nhiễu), sông, hồ, rừng cây (vẽ hàng nghìn cây trong 1 lần bằng InstancedMesh), cửa hầm cao tốc. |
+| `src/life.js` | Cảnh sống động: mây, chim, thuyền, tàu, hươu, trực thăng, khinh khí cầu, khói, đài phun nước, người ở quán và công viên, thời tiết, mùa. |
+| `src/look.js` | Các "nút vặn" dùng chung cho chương trình vẽ: thời gian, gió, tuyết phủ, màu lá, sóng nước, thác. |
+| `src/data/ambient.js` | Số liệu cảnh sống động: độ dài mùa, tỉ lệ thời tiết, số hươu, chim, thuyền, tàu. Muốn nhiều hay ít thì đổi ở đây. |
 | `src/camera.js` | Camera: kéo 1 ngón, chụm 2 ngón, chuột. Góc nghiêng, giới hạn zoom ở đầu file. |
 | `src/agents.js` | Người đi bộ, xe chạy trên đường, xe trên cao tốc, phản ứng khi cháy, bão, động đất. |
 | `src/effects.js` | Hiệu ứng pixel art từ thư viện pixelfx. Muốn đổi hiệu ứng: đổi dòng `import` ở đầu file (danh sách 244 hiệu ứng: `node_modules/pixelfx/docs/CATALOG.md`). |
@@ -75,6 +80,7 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - CP9: 5 cấp, mở khoá cửa hàng, nhà đỏ, chung cư, siêu thị.
 - CP11, CP15: 28 công trình chia 4 tab (Nhà ở, Kinh doanh, Điện, Công cộng), 7 cấp. CP12: 36 nhiệm vụ. CP13: 3 thảm hoạ có nút bật tắt.
 - CP16: hiệu ứng pixelfx.
+- CP27: cảnh sống động (12 thứ chuyển động), 4 mùa và thời tiết.
 - CP26: cảnh thành phố: núi trập trùng ở rìa, rừng trên đất chưa mua, sông có cầu cắt qua vùng chơi, hồ, hầm cao tốc, sương mù xa.
 - CP17: cao tốc 6 làn, đường phải nối cao tốc, công trình 1x1 tới 4x4 theo cấp, kho vàng chạm để nhận, tính offline, nâng cấp Lv1-5, bán, người xe phản ứng theo sự kiện.
 - CP18 (cân bằng): giá và sản lượng chỉnh theo mô phỏng người chơi. Chơi mỗi phút: cấp 7 sau khoảng 7,5 giờ. Ghé mỗi 30 phút: khoảng 10,5 giờ. Ghé mỗi 2 giờ: cấp 6 sau khoảng 28 giờ.

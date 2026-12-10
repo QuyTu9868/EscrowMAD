@@ -16,4 +16,5 @@ thunder.ogg   sét trong bão
 quake.ogg     động đất
 thief.ogg     trộm xuất hiện
 catch.ogg     bắt được trộm
+train.ogg     còi tàu hoả
 music.ogg     nhạc nền (phát lặp lại)
