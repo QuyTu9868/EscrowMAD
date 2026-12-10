@@ -51,6 +51,7 @@ Mỗi checkpoint xong phải: chạy được trên điện thoại, có checkli
 - [ ] CP25 - Biểu tượng giao diện: ảnh 3D từ model gốc cho tab/đường/đất/thành phố, emoji Fluent cho phần còn lại, ảnh 3D thu nhỏ cho nút công trình.
 - [ ] CP26 - Cảnh thành phố bằng Three.js: núi ở rìa, rừng trên đất chưa mua, sông có cầu cắt qua vùng chơi, hồ, hầm cao tốc.
 - [ ] CP27 - Cảnh sống động: nước gợn, cây lắc, mây, chim, đèn đường, thuyền, tàu hoả, hươu, thác nước, 4 mùa và thời tiết, khói, đài phun nước, người ở quán và công viên, trực thăng, khinh khí cầu.
+- [ ] CP29 - Mẫu riêng cho từng nhà ở và công trình kinh doanh (ban công, garage, xe, hồ bơi...), giữ cỡ ô.
 - [ ] CP28 - Màn hình chính, giao diện kiểu "Đồ chơi", số gọn K/M, bảng cài đặt (FPS, đồ hoạ, khử răng cưa, âm thanh).
 
 ## File tham chiếu

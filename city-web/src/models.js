@@ -42,34 +42,8 @@ function bake(name, build, material = bakedMaterial) { // Gộp các khối thà
 
 const GLASS = '#cfe8ff', DOOR = '#6b4226', PAD = '#d6ccc2'; // Màu kính, cửa gỗ, nền gạch dùng chung
 
-function house(d) { // Nhà 1x1 mái chóp, mặt tiền hướng +z
-  const roof = paint(new THREE.ConeGeometry(0.6, 0.36, 4).rotateY(Math.PI / 4).translate(0, 0.68, 0), d.roof); // Mái chóp 4 cạnh xoay 45 độ cho thẳng tường
-  return [box(0.72, 0.5, 0.72, d.wall, 0, 0, 0), roof, // Thân nhà và mái
-    box(0.16, 0.28, 0.03, DOOR, 0, 0, 0.36), // Cửa ra vào ở mặt tiền
-    box(0.14, 0.14, 0.03, GLASS, -0.2, 0.2, 0.36), box(0.14, 0.14, 0.03, GLASS, 0.2, 0.2, 0.36), // 2 cửa sổ mặt tiền
-    box(0.03, 0.14, 0.14, GLASS, 0.36, 0.2, 0), box(0.03, 0.14, 0.14, GLASS, -0.36, 0.2, 0), // 2 cửa sổ hai bên hông
-    box(0.08, 0.22, 0.08, d.roof, 0.18, 0.55, -0.14), // Ống khói
-    box(0.2, 0.02, 0.14, PAD, 0, 0, 0.43)]; // Lối đi nhỏ trước cửa
-} // Hết nhà
 
-function apartment(d) { // Chung cư nhiều tầng, mái bằng
-  const H = d.floors * 0.3, parts = [box(0.8, H, 0.8, d.wall, 0, 0, 0), box(0.86, 0.06, 0.86, d.roof, 0, H, 0)]; // Thân cao theo số tầng và mái bằng
-  for (let f = 0; f < d.floors; f++) { // Mỗi tầng
-    for (const x of [-0.24, 0, 0.24]) if (f > 0 || x !== 0) parts.push(box(0.14, 0.13, 0.03, GLASS, x, 0.1 + f * 0.3, 0.4)); // 3 cửa sổ mặt tiền, tầng trệt chừa giữa làm cửa
-    for (const z of [-0.18, 0.18]) parts.push(box(0.03, 0.13, 0.14, GLASS, 0.4, 0.1 + f * 0.3, z), box(0.03, 0.13, 0.14, GLASS, -0.4, 0.1 + f * 0.3, z)); // 2 cửa sổ mỗi bên hông
-  } // Hết các tầng
-  parts.push(box(0.18, 0.24, 0.03, '#495057', 0, 0, 0.4), box(0.2, 0.12, 0.2, '#adb5bd', 0.2, H + 0.06, -0.2)); // Cửa chính và máy lạnh trên mái
-  return parts; // Trả về các khối
-} // Hết chung cư
 
-function shop(d) { // Cửa hàng 2x2: thân rộng, mái hiên sọc, biển hiệu
-  const parts = [box(1.7, 0.7, 1.4, d.wall, 0, 0, -0.15), box(1.3, 0.38, 0.03, GLASS, -0.1, 0.08, 0.56), box(0.24, 0.42, 0.035, '#495057', 0.62, 0, 0.56)]; // Thân, tủ kính, cửa
-  parts.push(box(1.74, 0.05, 0.3, d.roof, 0, 0.55, 0.7)); // Mái hiên màu chính
-  for (const x of [-0.65, -0.22, 0.22, 0.65]) parts.push(box(0.18, 0.055, 0.3, '#ffffff', x, 0.55, 0.7)); // Các sọc trắng trên mái hiên
-  parts.push(box(1.0, 0.22, 0.05, d.roof, 0, 0.62, 0.55), box(0.8, 0.1, 0.06, '#ffffff', 0, 0.68, 0.55)); // Biển hiệu và dòng chữ trắng giả
-  parts.push(box(1.9, 0.02, 0.35, PAD, 0, 0, 0.8), box(0.3, 0.12, 0.25, '#adb5bd', -0.4, 0.7, -0.45)); // Sân gạch trước cửa và máy lạnh trên mái
-  return parts; // Trả về các khối
-} // Hết cửa hàng
 
 function power(d) { // Nhà máy điện 3x3: nhà xưởng, 2 tháp làm mát, ống khói sọc
   return [box(2.8, 0.04, 2.8, '#ced4da', 0, 0, 0), // Nền bê tông
@@ -118,29 +92,8 @@ function school(d) { // Trường học 2x2: nhà chữ L, cột cờ, sân chơ
   return parts; // Trả về các khối
 } // Hết trường học
 
-function villa(d) { // Biệt thự 2x2: nhà 2 tầng, mái chóp, hồ bơi, vườn
-  const roof = paint(new THREE.ConeGeometry(0.95, 0.45, 4).rotateY(Math.PI / 4).translate(-0.15, 1.0, -0.25), d.roof); // Mái chóp lớn
-  const parts = [box(1.9, 0.02, 1.9, '#74c69d', 0, 0, 0), box(1.2, 0.78, 1.0, d.wall, -0.15, 0, -0.25), roof]; // Vườn cỏ, thân nhà 2 tầng, mái
-  for (const x of [-0.5, -0.15, 0.2]) parts.push(box(0.18, 0.2, 0.03, GLASS, x, 0.45, 0.26)); // Cửa sổ tầng 2
-  parts.push(box(0.6, 0.3, 0.03, GLASS, -0.35, 0.05, 0.26), box(0.2, 0.36, 0.03, DOOR, 0.2, 0, 0.26)); // Cửa kính lớn tầng 1 và cửa chính
-  parts.push(box(0.6, 0.06, 0.5, '#f1f1f1', 0.55, 0, 0.55), box(0.5, 0.065, 0.4, '#4cc9f0', 0.55, 0, 0.55)); // Thành hồ bơi trắng và mặt nước xanh
-  parts.push(...treeParts(-0.7, 0.65, 0.8), ...treeParts(0.75, -0.7, 0.8)); // 2 cây trong vườn
-  return parts; // Trả về các khối
-} // Hết biệt thự
 
-function office(d) { // Tháp văn phòng 2x2: toà nhà kính cao có sọc tầng
-  const H = 2.6, parts = [box(1.9, 0.03, 1.9, PAD, 0, 0, 0), box(1.3, H, 1.3, d.wall, 0, 0, 0)]; // Sân và thân tháp kính
-  for (let y = 0.3; y < H; y += 0.3) parts.push(box(1.33, 0.05, 1.33, '#f8f9fa', 0, y, 0)); // Các sọc trắng giữa các tầng
-  parts.push(box(1.36, 0.1, 1.36, d.roof, 0, H, 0), box(0.4, 0.25, 0.4, '#adb5bd', 0.2, H + 0.1, 0.2), cyl(0.015, 0.015, 0.4, 4, '#495057', -0.35, H + 0.1, -0.35)); // Mái, phòng máy trên nóc, cột ăng ten
-  parts.push(box(0.4, 0.3, 0.03, '#495057', 0, 0, 0.66)); // Sảnh ra vào
-  return parts; // Trả về các khối
-} // Hết tháp văn phòng
 
-function cafe(d) { // Quán cà phê 1x1: nhà nhỏ, ô dù và bàn ngoài sân
-  return [box(0.66, 0.42, 0.5, d.wall, 0, 0, -0.15), box(0.72, 0.06, 0.56, d.roof, 0, 0.42, -0.15), box(0.4, 0.24, 0.03, GLASS, -0.08, 0.08, 0.1), box(0.14, 0.3, 0.03, DOOR, 0.22, 0, 0.1), // Thân, mái, cửa kính, cửa
-    box(0.5, 0.1, 0.04, d.roof, 0, 0.47, 0.11), box(0.7, 0.02, 0.32, PAD, 0, 0, 0.3), // Biển hiệu và sân
-    cyl(0.015, 0.015, 0.3, 4, '#495057', 0.2, 0, 0.3), cone(0.18, 0.1, 8, '#e63946', 0.2, 0.3, 0.3), cyl(0.07, 0.07, 0.12, 8, '#f8f9fa', 0.2, 0, 0.3)]; // Cột dù, ô dù đỏ, bàn tròn
-} // Hết quán cà phê
 
 function wind(d) { // Tua bin gió: cột cao, 3 cánh quạt
   const parts = [cyl(0.2, 0.22, 0.06, 8, '#adb5bd', 0, 0, 0), cyl(0.035, 0.06, 1.6, 8, d.wall, 0, 0.06, 0), box(0.1, 0.1, 0.18, d.wall, 0, 1.62, 0)]; // Chân đế, cột, đầu tua bin
@@ -185,13 +138,6 @@ function hospital(d) { // Bệnh viện 3x3: toà trắng 3 tầng, chữ thập
   return parts; // Trả về các khối
 } // Hết bệnh viện
 
-function mall(d) { // Trung tâm thương mại 3x3: khối lớn, mặt kính, biển hiệu, bãi đỗ
-  const parts = [box(2.8, 0.03, 2.8, '#868e96', 0, 0, 0), box(2.5, 1.0, 1.8, d.wall, 0, 0, -0.4), box(2.56, 0.08, 1.86, d.roof, 0, 1.0, -0.4)]; // Bãi đỗ xe, thân, mái
-  parts.push(box(2.0, 0.6, 0.03, GLASS, 0, 0.1, 0.51), box(1.4, 0.2, 0.06, d.roof, 0, 0.75, 0.53), box(1.0, 0.08, 0.07, '#ffffff', 0, 0.8, 0.54)); // Mặt kính, biển hiệu, chữ trắng giả
-  for (let i = 0; i < 5; i++) parts.push(box(0.03, 0.005, 0.4, '#f8f9fa', -1.0 + i * 0.5, 0.03, 1.05)); // Vạch kẻ ô đỗ xe
-  parts.push(cyl(0.3, 0.3, 0.2, 10, GLASS, 0.6, 1.08, -0.6)); // Mái vòm kính trên nóc
-  return parts; // Trả về các khối
-} // Hết trung tâm thương mại
 
 function nuclear(d) { // Nhà máy điện hạt nhân 3x3: mái vòm, 2 tháp làm mát to
   return [box(2.8, 0.04, 2.8, '#ced4da', 0, 0, 0), cyl(0.55, 0.55, 0.6, 14, d.wall, -0.6, 0, 0.6), paint(new THREE.SphereGeometry(0.55, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(-0.6, 0.6, 0.6), d.wall), // Nền, thân lò, mái vòm
@@ -207,11 +153,215 @@ function stadium(d) { // Sân vận động 3x3: khán đài quanh sân cỏ
   return parts; // Trả về các khối
 } // Hết sân vận động
 
-const BUILDERS = { house, apartment, shop, power, tree, park, fire, solar, school, villa, office, cafe, wind, police, water, factory, pagoda, hospital, mall, nuclear, stadium }; // Bảng chọn hàm dựng theo loại công trình
-const BASE_SIZE = { house: 1, apartment: 1, shop: 2, power: 3, tree: 1, park: 2, fire: 2, solar: 2, school: 2, villa: 2, office: 2, cafe: 1, wind: 1, police: 2, water: 1, factory: 3, pagoda: 2, hospital: 3, mall: 3, nuclear: 3, stadium: 3 }; // Mỗi hàm dựng vốn vẽ cho cỡ bao nhiêu ô
+// ----- Mẫu riêng cho từng công trình nhà ở và kinh doanh (vẽ đúng cỡ ô thật, không phóng to) -----
+function roof(w, h, d, color, x, y, z, rx = 1, rz = 0) { // Mái dốc: hộp bị bóp đỉnh vào giữa; rx, rz là độ dài nóc so với chiều ngang, chiều sâu (1,0 = mái 2 dốc; 0,1 = mái chữ A; 0.4,0 = mái 4 mái; 0,0 = mái chóp)
+  const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position; // Hộp gốc và danh sách đỉnh
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * rx); p.setZ(i, p.getZ(i) * rz); } // Kéo các đỉnh trên cùng vào giữa để thành mặt dốc
+  g.computeVertexNormals(); // Tính lại hướng các mặt để tuyết mùa đông phủ đúng lên mái dốc
+  return paint(g.translate(x, y + h / 2, z), color); // Đặt mái vào chỗ và tô màu
+} // Hết mái dốc
+const win = (w, h, x, y, z) => box(w, h, 0.014, GLASS, x, y, z); // Cửa sổ kính ở mặt trước (sáng đèn ban đêm)
+const swin = (w, h, x, y, z) => box(0.014, h, w, GLASS, x, y, z); // Cửa sổ kính ở mặt hông
+const bush = (x, z, r, color = '#2f9e44') => paint(new THREE.SphereGeometry(r, 6, 4).translate(x, r * 0.8, z), color); // Bụi cây tròn
+const tilt = (w, h, d, color, x, y, z, ax) => paint(new THREE.BoxGeometry(w, h, d).rotateX(ax).translate(x, y, z), color); // Tấm nghiêng (mái hiên, tấm pin), toạ độ là tâm tấm
+function car(x, z, color, rot = 0) { // Xe hơi nhỏ đậu tại (x, z); rot = góc xoay (Math.PI / 2 là đầu xe quay ra đường)
+  const parts = [box(0.3, 0.07, 0.15, color, 0, 0.03, 0), box(0.16, 0.06, 0.13, '#a5d8ff', -0.02, 0.1, 0), box(0.17, 0.014, 0.136, color, -0.02, 0.16, 0)]; // Thân xe, kính xe, nóc xe
+  for (const [a, b] of [[-0.1, -0.07], [0.1, -0.07], [-0.1, 0.07], [0.1, 0.07]]) parts.push(paint(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 8).rotateX(Math.PI / 2).translate(a, 0.035, b), '#222222')); // 4 bánh xe
+  return parts.map((g) => g.rotateY(rot).translate(x, 0, z)); // Xoay rồi đặt xe vào chỗ
+} // Hết xe hơi
+function palm(x, z, s = 1) { // Cây cọ: thân mảnh và 6 tàu lá xoè
+  const parts = [cyl(0.025 * s, 0.04 * s, 0.6 * s, 5, '#8d6e4a', x, 0, z)]; // Thân cây
+  for (let i = 0; i < 6; i++) parts.push(paint(new THREE.BoxGeometry(0.34 * s, 0.015, 0.08 * s).translate(0.16 * s, 0, 0).rotateZ(-0.4).rotateY(i * Math.PI / 3).translate(x, 0.6 * s, z), '#40916c')); // Tàu lá chĩa ra 6 hướng, rủ xuống
+  return parts; // Trả về các khối
+} // Hết cây cọ
+const umbrella = (x, z, color) => [cyl(0.012, 0.012, 0.3, 4, '#495057', x, 0, z), cone(0.17, 0.08, 8, color, x, 0.28, z), cyl(0.07, 0.07, 0.11, 8, '#f8f9fa', x, 0, z)]; // Bàn tròn có ô dù
+
+function houseBlue(d) { // Nhà phố hiện đại 2 tầng: tầng trên màu xanh đua ra, ban công kính, garage bên phải, xe đỏ đậu trước
+  return [box(0.92, 0.01, 0.92, '#74c69d', 0, 0, 0), // Bãi cỏ
+    box(0.5, 0.3, 0.5, '#f1f3f5', -0.17, 0, -0.15), box(0.6, 0.27, 0.58, d.wall, -0.12, 0.3, -0.13), box(0.64, 0.035, 0.62, d.roof, -0.12, 0.57, -0.13), // Tầng trệt trắng, tầng 2 xanh đua ra, mái bằng
+    box(0.32, 0.028, 0.14, '#dee2e6', -0.2, 0.3, 0.23), box(0.32, 0.08, 0.012, '#a5d8ff', -0.2, 0.33, 0.295), win(0.2, 0.2, -0.2, 0.33, 0.165), // Ban công: sàn, lan can kính, cửa kính ra ban công
+    win(0.12, 0.12, 0.06, 0.38, 0.165), box(0.1, 0.2, 0.014, DOOR, -0.3, 0, 0.105), win(0.14, 0.12, -0.12, 0.1, 0.105), swin(0.16, 0.12, -0.425, 0.38, -0.1), // Cửa sổ tầng 2, cửa chính, cửa sổ tầng trệt, cửa sổ hông
+    box(0.28, 0.27, 0.46, '#e9ecef', 0.3, 0, -0.12), box(0.3, 0.03, 0.48, d.roof, 0.3, 0.27, -0.12), box(0.22, 0.18, 0.014, '#868e96', 0.3, 0, 0.115), // Garage: thân, mái, cửa cuốn
+    box(0.26, 0.008, 0.33, '#adb5bd', 0.3, 0, 0.29), ...car(0.3, 0.3, '#e63946', Math.PI / 2), // Lối xe vào và xe hơi đỏ
+    box(0.08, 0.008, 0.33, PAD, -0.3, 0, 0.29), bush(-0.08, 0.32, 0.06), bush(-0.42, 0.38, 0.05, '#e64980')]; // Lối đi bộ, bụi cây, bụi hoa
+} // Hết nhà xanh
+
+function houseOrange(d) { // Nhà cấp 4 mái ngói cam: hiên có cột trắng, cửa chớp xanh, mái che xe bên hông, hòm thư
+  const p = [box(0.92, 0.01, 0.92, '#74c69d', 0, 0, 0), box(0.58, 0.32, 0.44, d.wall, -0.14, 0, -0.16), roof(0.68, 0.22, 0.56, d.roof, -0.14, 0.32, -0.16), // Cỏ, thân nhà, mái ngói 2 dốc
+    box(0.6, 0.02, 0.16, PAD, -0.14, 0, 0.14), box(0.62, 0.025, 0.2, d.roof, -0.14, 0.3, 0.15), // Nền hiên và mái hiên
+    box(0.1, 0.21, 0.014, DOOR, -0.14, 0, 0.065), win(0.1, 0.1, -0.34, 0.1, 0.065), win(0.1, 0.1, 0.06, 0.1, 0.065)]; // Cửa chính và 2 cửa sổ
+  for (const x of [-0.41, -0.27, -0.01, 0.13]) p.push(box(0.035, 0.1, 0.014, '#2b8a3e', x, 0.1, 0.067)); // Cánh cửa chớp xanh 2 bên mỗi cửa sổ
+  for (const x of [-0.41, 0.13]) p.push(box(0.03, 0.3, 0.03, '#f8f9fa', x, 0, 0.21)); // 2 cột hiên trắng
+  for (const [x, z] of [[0.22, -0.3], [0.42, -0.3], [0.22, 0.3], [0.42, 0.3]]) p.push(box(0.025, 0.26, 0.025, '#868e96', x, 0, z)); // 4 cột mái che xe
+  p.push(box(0.27, 0.02, 0.68, '#dee2e6', 0.32, 0.26, 0), box(0.24, 0.008, 0.9, '#adb5bd', 0.32, 0, 0), ...car(0.32, 0.05, '#1c7ed6', Math.PI / 2)); // Mái che xe, sân xe, xe hơi xanh
+  p.push(box(0.03, 0.1, 0.03, '#495057', 0.05, 0, 0.42), box(0.07, 0.05, 0.05, '#e03131', 0.05, 0.1, 0.42), bush(-0.4, 0.38, 0.05, '#f783ac'), bush(-0.27, 0.4, 0.045), bush(-0.4, -0.42, 0.06)); // Hòm thư đỏ, bụi hoa, bụi cây
+  return p; // Trả về các khối
+} // Hết nhà cam
+
+function houseWood(d) { // Nhà gỗ kiểu nhà núi: mái chữ A dốc, vách gỗ ghép, ống khói đá, sàn gỗ có lan can, đống củi
+  const p = [box(0.92, 0.01, 0.92, '#74c69d', 0, 0, 0), box(0.56, 0.06, 0.58, '#868e96', 0, 0, -0.1), box(0.5, 0.3, 0.52, d.wall, 0, 0.06, -0.1), roof(0.66, 0.46, 0.64, d.roof, 0, 0.36, -0.1, 0, 1)]; // Cỏ, chân đá, thân gỗ, mái chữ A
+  for (let y = 0.12; y < 0.36; y += 0.07) p.push(box(0.51, 0.012, 0.53, '#8d5a2b', 0, y, -0.1)); // Các đường ghép gỗ ngang
+  p.push(roof(0.26, 0.2, 0.014, GLASS, 0, 0.38, 0.225, 0, 1), box(0.12, 0.22, 0.014, d.roof, 0.11, 0.06, 0.165), win(0.12, 0.1, -0.12, 0.16, 0.165)); // Cửa kính tam giác trên đầu hồi, cửa gỗ, cửa sổ
+  p.push(box(0.1, 0.78, 0.1, '#868e96', -0.2, 0, -0.32), box(0.12, 0.04, 0.12, '#495057', -0.2, 0.78, -0.32)); // Ống khói đá và miệng ống
+  p.push(box(0.62, 0.05, 0.2, '#a47148', 0, 0, 0.27), box(0.62, 0.02, 0.02, d.roof, 0, 0.17, 0.36), box(0.02, 0.17, 0.2, d.roof, -0.3, 0, 0.27), box(0.02, 0.17, 0.2, d.roof, 0.3, 0, 0.27)); // Sàn gỗ trước nhà và lan can 3 phía
+  for (const x of [-0.2, -0.1, 0.0]) p.push(box(0.015, 0.12, 0.015, d.roof, x, 0.05, 0.36)); // Các cọc lan can
+  for (const [y, z] of [[0, 0.06], [0, 0.11], [0.05, 0.085]]) p.push(paint(new THREE.CylinderGeometry(0.025, 0.025, 0.2, 6).rotateZ(Math.PI / 2).translate(0.37, y + 0.025, z), '#8d5a2b')); // Đống củi xếp bên hông
+  p.push(...treeParts(-0.36, 0.32, 0.65), ...treeParts(0.34, -0.38, 0.8)); // 2 cây thông
+  return p; // Trả về các khối
+} // Hết nhà gỗ
+
+function houseRed(d) { // Nhà 2 tầng kiểu Âu: mái 4 mái ngói đỏ, ban công trên hiên, garage đôi, xe trắng, hàng rào gỗ trắng
+  const p = [box(1.9, 0.01, 1.9, '#74c69d', 0, 0, 0), box(1.0, 0.84, 0.8, d.wall, -0.38, 0, -0.42), roof(1.14, 0.42, 0.94, d.roof, -0.38, 0.84, -0.42, 0.45, 0), // Cỏ, thân 2 tầng, mái 4 mái
+    box(0.1, 0.36, 0.1, '#8d5524', -0.7, 0.95, -0.6), // Ống khói gạch
+    box(0.66, 0.5, 0.76, '#e6ccb2', 0.47, 0, -0.4), roof(0.76, 0.3, 0.86, d.roof, 0.47, 0.5, -0.4, 0, 1), box(0.52, 0.36, 0.014, '#dee2e6', 0.47, 0, -0.015)]; // Garage: thân, mái 2 dốc, cửa cuốn đôi
+  for (let y = 0.06; y < 0.36; y += 0.07) p.push(box(0.52, 0.008, 0.02, '#adb5bd', 0.47, y, -0.01)); // Đường kẻ ngang trên cửa garage
+  p.push(box(0.56, 0.01, 0.92, '#adb5bd', 0.47, 0, 0.5), ...car(0.47, 0.45, '#f8f9fa', Math.PI / 2)); // Sân xe và xe trắng
+  p.push(box(0.52, 0.03, 0.3, '#f8f9fa', -0.5, 0.42, 0.13), box(0.52, 0.1, 0.015, '#f8f9fa', -0.5, 0.45, 0.28), box(0.035, 0.42, 0.035, '#f8f9fa', -0.74, 0, 0.26), box(0.035, 0.42, 0.035, '#f8f9fa', -0.26, 0, 0.26)); // Ban công trên hiên: sàn, lan can, 2 cột
+  p.push(box(0.14, 0.28, 0.014, DOOR, -0.5, 0, -0.015), win(0.22, 0.24, -0.5, 0.47, -0.015), win(0.16, 0.16, -0.06, 0.14, -0.015), win(0.16, 0.16, -0.06, 0.55, -0.015), win(0.12, 0.16, -0.8, 0.14, -0.015)); // Cửa chính, cửa ra ban công, các cửa sổ mặt tiền
+  p.push(swin(0.2, 0.16, -0.885, 0.14, -0.45), swin(0.2, 0.16, -0.885, 0.55, -0.45)); // Cửa sổ hông
+  p.push(box(0.16, 0.01, 0.9, PAD, -0.5, 0, 0.5), bush(-0.3, 0.1, 0.07, '#f783ac'), bush(-0.78, 0.36, 0.08), ...treeParts(-0.75, 0.62, 0.9)); // Lối đi, bụi hoa, bụi cây, cây
+  for (const [a, b] of [[-0.93, -0.6], [-0.4, 0.17]]) { p.push(box(b - a, 0.02, 0.02, '#f8f9fa', (a + b) / 2, 0.08, 0.9)); for (let x = a; x <= b + 0.01; x += 0.1) p.push(box(0.022, 0.12, 0.022, '#f8f9fa', x, 0, 0.9)); } // Hàng rào gỗ trắng 2 đoạn, chừa lối vào
+  return p; // Trả về các khối
+} // Hết nhà đỏ
+
+function townhouse(d) { // Dãy 2 căn nhà ống 3 tầng kiểu Việt Nam: ban công chậu cây, cửa cuốn, mái hiên màu, bồn nước inox trên sân thượng, xe máy
+  const p = [box(1.9, 0.012, 0.5, PAD, 0, 0, 0.7)]; // Vỉa hè lát gạch trước nhà
+  [[-0.47, d.wall, '#e64980'], [0.47, '#c3fae8', '#0ca678']].forEach(([x, wall, accent], i) => { // 2 căn: vị trí, màu tường, màu điểm nhấn
+    const H = 0.96; // Cao 3 tầng
+    p.push(box(0.9, H, 1.36, wall, x, 0, -0.23), box(0.92, 0.06, 1.38, '#f8f9fa', x, H, -0.23)); // Thân nhà và tường chắn sân thượng
+    p.push(box(0.6, 0.24, 0.014, '#adb5bd', x, 0, 0.455), box(0.88, 0.04, 0.16, accent, x, 0.26, 0.53), box(0.5, 0.07, 0.02, accent, x, 0.31, 0.46)); // Cửa cuốn tầng trệt, mái hiên, biển hiệu
+    for (const f of [1, 2]) { // Tầng 2 và tầng 3
+      const y = f * 0.32; // Độ cao sàn tầng
+      p.push(box(0.86, 0.03, 0.2, '#f8f9fa', x, y, 0.54), box(0.86, 0.08, 0.014, '#495057', x, y + 0.03, 0.635), win(0.46, 0.22, x, y + 0.03, 0.455)); // Sàn ban công, lan can sắt, cửa kính lùa
+      p.push(box(0.1, 0.05, 0.06, '#b08968', x - 0.33, y + 0.03, 0.6), bush(x - 0.33, 0.6, 0.05, i ? '#f783ac' : '#2f9e44'), box(0.1, 0.05, 0.06, '#b08968', x + 0.33, y + 0.03, 0.6)); // Chậu cây trên ban công
+      p[p.length - 2].translate(0, y + 0.05, 0); // Nhấc bụi cây lên đúng chậu
+    } // Hết các tầng
+    p.push(box(0.16, 0.12, 0.08, '#dee2e6', x + (i ? -0.38 : 0.38), 0.7, -0.95)); // Cục nóng máy lạnh treo tường sau
+  }); // Hết 2 căn
+  p.push(box(0.3, 0.14, 0.14, '#868e96', -0.6, 1.02, -0.6), paint(new THREE.CylinderGeometry(0.08, 0.08, 0.32, 8).rotateZ(Math.PI / 2).translate(-0.6, 1.24, -0.6), '#dee2e6')); // Bồn nước inox nằm trên giá
+  p.push(tilt(0.4, 0.02, 0.3, '#1d3557', -0.25, 1.15, -0.2, -0.5), box(0.02, 0.12, 0.02, '#868e96', -0.25, 1.02, -0.1)); // Máy nước nóng mặt trời nghiêng
+  p.push(box(0.4, 0.26, 0.4, '#c3fae8', 0.55, 1.02, -0.55), roof(0.5, 0.16, 0.5, '#c92a2a', 0.55, 1.28, -0.55), box(0.12, 0.18, 0.014, DOOR, 0.55, 1.02, -0.345)); // Tum cầu thang mái ngói đỏ
+  p.push(box(0.2, 0.05, 0.05, '#e03131', -0.2, 0.05, 0.75), paint(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 8).rotateX(Math.PI / 2).translate(-0.28, 0.035, 0.75), '#222222'), paint(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 8).rotateX(Math.PI / 2).translate(-0.12, 0.035, 0.75), '#222222')); // Xe máy đỏ dựng trước cửa
+  return p; // Trả về các khối
+} // Hết nhà phố
+
+function villaNew(d) { // Biệt thự hiện đại: tầng trên ốp gỗ đua ra, tường kính lớn, garage có xe đen, hồ bơi, ghế tắm nắng, cây cọ
+  const p = [box(1.9, 0.01, 1.9, '#74c69d', 0, 0, 0), box(1.1, 0.42, 0.7, d.wall, -0.35, 0, -0.5), box(1.0, 0.38, 0.86, '#a47148', -0.22, 0.42, -0.45), box(1.08, 0.05, 0.94, d.roof, -0.22, 0.8, -0.45)]; // Cỏ, tầng trệt trắng, tầng trên ốp gỗ, mái bằng
+  for (let x = -0.68; x < 0.28; x += 0.08) p.push(box(0.02, 0.36, 0.012, '#7f5539', x, 0.43, -0.015)); // Nan gỗ dọc mặt tiền tầng trên
+  p.push(win(0.5, 0.26, -0.3, 0.48, -0.006), win(0.8, 0.34, -0.38, 0.04, -0.144), box(0.16, 0.34, 0.014, '#343a40', 0.08, 0, -0.144)); // Kính lớn tầng trên, vách kính tầng trệt, cửa chính
+  p.push(box(0.55, 0.4, 0.7, d.wall, 0.62, 0, -0.5), box(0.6, 0.04, 0.75, d.roof, 0.62, 0.4, -0.5), box(0.45, 0.3, 0.014, '#343a40', 0.62, 0, -0.144), box(0.5, 0.01, 0.95, '#ced4da', 0.62, 0, 0.47), ...car(0.62, 0.3, '#212529', Math.PI / 2)); // Garage, cửa garage, sân xe, xe đen
+  p.push(box(0.92, 0.05, 0.56, '#f1f3f5', -0.42, 0, 0.4), box(0.82, 0.055, 0.46, '#4cc9f0', -0.42, 0, 0.4), box(0.92, 0.012, 0.2, '#e9ecef', -0.42, 0, 0.78)); // Thành hồ bơi, mặt nước, sân quanh hồ
+  for (const x of [-0.7, -0.45]) p.push(tilt(0.12, 0.02, 0.24, '#f8f9fa', x, 0.04, 0.78, -0.2)); // 2 ghế tắm nắng
+  p.push(...umbrella(-0.18, 0.8, '#f8f9fa'), ...palm(-0.88, 0.85, 1.1), ...palm(-0.88, -0.05, 0.9), box(0.06, 0.1, 0.9, '#2b8a3e', 0.92, 0, 0.4)); // Bàn ô dù, 2 cây cọ, hàng rào cây xanh
+  return p; // Trả về các khối
+} // Hết biệt thự
+
+function apartmentNew(d) { // Chung cư 6 tầng: ban công lan can 2 màu xen kẽ, sảnh có mái đón, vườn trên mái, bãi đỗ xe phía trước
+  const F = 6, FH = 0.3, H = F * FH; // Số tầng, chiều cao 1 tầng, chiều cao toàn nhà
+  const p = [box(2.9, 0.01, 2.9, PAD, 0, 0, 0), box(2.4, H, 1.3, d.wall, 0, 0, -0.6), box(2.44, 0.08, 1.34, d.roof, 0, H, -0.6)]; // Sân, thân nhà, tường chắn mái
+  for (let f = 0; f < F; f++) for (const x of [-0.9, -0.3, 0.3, 0.9]) { // Mỗi tầng 4 căn
+    const y = f * FH; // Độ cao sàn tầng
+    if (f === 0) { if (x !== -0.3) p.push(win(0.5, 0.22, x, 0.02, 0.056)); continue; } // Tầng trệt: cửa kính cửa hàng, chừa chỗ sảnh
+    p.push(win(0.3, 0.2, x, y + 0.03, 0.056), box(0.5, 0.025, 0.16, '#f8f9fa', x, y, 0.13), box(0.5, 0.07, 0.014, f % 2 ? '#e07a5f' : '#81b29a', x, y + 0.025, 0.205)); // Cửa ra ban công, sàn ban công, lan can màu
+  } // Hết các tầng
+  for (let f = 0; f < F; f++) for (const z of [-1.0, -0.6, -0.2]) p.push(swin(0.2, 0.16, 1.205, f * FH + 0.07, z), swin(0.2, 0.16, -1.205, f * FH + 0.07, z)); // Cửa sổ 2 bên hông
+  p.push(box(0.4, 0.26, 0.014, '#495057', -0.3, 0, 0.056), box(0.6, 0.03, 0.34, d.roof, -0.3, 0.27, 0.22), box(0.03, 0.27, 0.03, '#868e96', -0.56, 0, 0.36), box(0.03, 0.27, 0.03, '#868e96', -0.04, 0, 0.36)); // Sảnh: cửa, mái đón, 2 cột
+  p.push(box(0.4, 0.25, 0.4, '#adb5bd', 0.8, H, -0.95), box(1.0, 0.06, 0.6, '#69db7c', -0.5, H, -0.6), bush(-0.8, -0.6, 0.1), bush(-0.3, -0.5, 0.08, '#f783ac')); // Tum cầu thang, vườn trên mái, bụi cây trên mái
+  for (const x of [0.2, 0.45]) p.push(tilt(0.22, 0.02, 0.3, '#1d3557', x, H + 0.1, -0.45, -0.4)); // Tấm pin mặt trời trên mái
+  p.push(box(2.9, 0.012, 1.0, '#495057', 0, 0, 0.92)); // Bãi đỗ xe
+  for (let i = 0; i < 6; i++) p.push(box(0.025, 0.014, 0.4, '#f8f9fa', -1.25 + i * 0.5, 0, 1.12)); // Vạch kẻ ô đỗ
+  [['#e63946', -1.0], ['#f8f9fa', -0.5], ['#ffb703', 0.5], ['#457b9d', 1.0]].forEach(([c, x]) => p.push(...car(x, 1.12, c, Math.PI / 2))); // 4 xe đang đậu
+  p.push(...treeParts(-1.35, 0.25, 0.9), ...treeParts(1.35, 0.25, 0.9)); // 2 cây 2 bên sảnh
+  return p; // Trả về các khối
+} // Hết chung cư
+
+function towerNew(d) { // Cao ốc kính 2 khối giật cấp: khối đế có cửa hàng, dải kính từng tầng sáng đèn ban đêm, sân bay trực thăng trên nóc, quảng trường cờ
+  const p = [box(3.9, 0.012, 3.9, PAD, 0, 0, 0), box(3.2, 0.6, 2.6, '#dee2e6', 0, 0, -0.55), box(3.26, 0.05, 2.66, '#adb5bd', 0, 0.6, -0.55), win(2.8, 0.4, 0, 0.06, 0.756), box(1.0, 0.04, 0.45, d.roof, 0, 0.42, 0.97)]; // Sân, khối đế, mái đế, mặt kính đế, mái đón sảnh
+  const block = (w, y0, y1) => { p.push(box(w, y1 - y0, w, d.roof, 0, y0, -0.6)); for (let y = y0 + 0.06; y < y1 - 0.12; y += 0.24) p.push(box(w + 0.04, 0.15, w + 0.04, GLASS, 0, y, -0.6)); }; // 1 khối tháp: lõi màu đậm và các dải kính quanh 4 mặt
+  block(1.7, 0.65, 3.0); block(1.25, 3.0, 4.3); // Khối dưới to, khối trên nhỏ hơn
+  for (const [x, z] of [[-0.87, 0.27], [0.87, 0.27], [-0.87, -1.47], [0.87, -1.47]]) p.push(box(0.06, 2.35, 0.06, d.wall, x, 0.65, z)); // 4 cột viền góc khối dưới
+  p.push(box(1.8, 0.04, 1.8, d.wall, 0, 3.0, -0.6), box(1.3, 0.12, 1.3, d.wall, 0, 4.3, -0.6), cyl(0.42, 0.42, 0.04, 12, '#343a40', 0, 4.42, -0.6)); // Sân thượng giật cấp, viền mái, sân trực thăng
+  p.push(box(0.05, 0.012, 0.26, '#fab005', -0.08, 4.46, -0.6), box(0.05, 0.012, 0.26, '#fab005', 0.08, 4.46, -0.6), box(0.16, 0.012, 0.05, '#fab005', 0, 4.46, -0.6), cyl(0.015, 0.015, 0.6, 4, '#868e96', 0.5, 4.42, -1.1)); // Chữ H vàng và cột ăng ten
+  [['#e03131', -0.5], ['#fab005', 0], ['#1c7ed6', 0.5]].forEach(([c, x]) => p.push(cyl(0.012, 0.012, 0.7, 4, '#ced4da', x, 0, 1.55), box(0.2, 0.12, 0.01, c, x + 0.1, 0.55, 1.55))); // 3 cột cờ trước quảng trường
+  p.push(...treeParts(-1.55, 1.3, 1.1), ...treeParts(1.55, 1.3, 1.1), ...treeParts(-1.55, 0.6, 0.9), ...treeParts(1.55, 0.6, 0.9), cyl(0.3, 0.32, 0.08, 12, '#adb5bd', 0, 0, 1.35), cyl(0.25, 0.25, 0.09, 12, '#48cae4', 0, 0, 1.35)); // Hàng cây và bồn nước tròn giữa quảng trường
+  return p; // Trả về các khối
+} // Hết cao ốc
+
+function cafeNew(d) { // Quán cà phê góc phố 2 tầng: mặt tiền gỗ sẫm, kính lớn, mái hiên sọc xanh trắng, hộp hoa cửa sổ, bàn ô dù ngoài sân
+  const p = [box(0.92, 0.01, 0.92, PAD, 0, 0, 0), box(0.7, 0.62, 0.5, d.wall, 0, 0, -0.17), box(0.74, 0.04, 0.54, d.roof, 0, 0.62, -0.17), box(0.7, 0.3, 0.014, d.roof, 0, 0, 0.083)]; // Sân, thân nhà, mái, mặt tiền gỗ tầng trệt
+  p.push(win(0.4, 0.2, -0.1, 0.06, 0.09), box(0.12, 0.24, 0.016, '#3a2618', 0.22, 0, 0.09), box(0.46, 0.07, 0.02, '#2b2d42', 0, 0.42, 0.09), box(0.3, 0.03, 0.022, '#ffd43b', 0, 0.44, 0.09)); // Kính, cửa, biển hiệu đen chữ vàng giả
+  for (let i = 0; i < 7; i++) p.push(tilt(0.1, 0.016, 0.2, i % 2 ? '#f8f9fa' : '#2b8a3e', -0.3 + i * 0.1, 0.33, 0.17, 0.35)); // Mái hiên sọc xanh trắng nghiêng
+  for (const x of [-0.2, 0.2]) p.push(win(0.14, 0.12, x, 0.47, 0.085)); // 2 cửa sổ tầng 2
+  p.push(box(0.16, 0.03, 0.04, '#b08968', -0.2, 0.45, 0.11), bush(-0.2, 0.11, 0.03, '#f783ac'), box(0.16, 0.03, 0.04, '#b08968', 0.2, 0.45, 0.11), bush(0.2, 0.11, 0.03, '#e03131')); // Hộp hoa dưới cửa sổ
+  p[p.length - 3].translate(0, 0.47, 0); p[p.length - 1].translate(0, 0.47, 0); // Nhấc 2 bụi hoa lên đúng hộp
+  p.push(...umbrella(0.2, 0.3, '#e63946'), ...umbrella(-0.28, 0.34, '#2b8a3e'), box(0.06, 0.12, 0.02, '#212529', -0.4, 0, 0.18), bush(0.4, 0.12, 0.05)); // 2 bàn ô dù, bảng thực đơn, chậu cây
+  return p; // Trả về các khối
+} // Hết quán cà phê
+
+function shopNew(d) { // Cửa hàng tiện lợi: mặt kính lớn, dải biển hiệu màu, mái hiên sọc, máy ATM, giá xe đạp, xe tải giao hàng
+  const p = [box(1.9, 0.012, 1.9, PAD, 0, 0, 0), box(1.6, 0.66, 1.2, '#f8f9fa', 0, 0, -0.35), box(1.64, 0.14, 1.24, d.roof, 0, 0.6, -0.35), box(1.66, 0.03, 1.26, d.wall, 0, 0.74, -0.35)]; // Sân, thân trắng, dải biển hiệu màu quanh mái, viền mái
+  p.push(win(1.1, 0.38, -0.2, 0.06, 0.256), box(0.26, 0.44, 0.016, '#495057', 0.58, 0, 0.256), box(0.7, 0.1, 0.02, d.wall, -0.2, 0.62, 0.27)); // Tủ kính, cửa, chữ giả trên biển
+  for (let i = 0; i < 8; i++) p.push(tilt(0.2, 0.02, 0.24, i % 2 ? '#f8f9fa' : d.roof, -0.7 + i * 0.2, 0.5, 0.36, 0.3)); // Mái hiên sọc
+  p.push(box(0.14, 0.26, 0.1, '#1c7ed6', 0.8, 0, 0.32), box(0.08, 0.06, 0.012, GLASS, 0.8, 0.16, 0.375)); // Máy ATM và màn hình
+  for (let i = 0; i < 4; i++) p.push(paint(new THREE.TorusGeometry(0.05, 0.008, 4, 10).translate(-0.6 + i * 0.1, 0.05, 0.6), '#495057')); // Giá để xe đạp
+  p.push(box(0.4, 0.22, 0.2, '#f8f9fa', 0.35, 0.04, 0.72), box(0.14, 0.14, 0.2, d.roof, 0.62, 0.04, 0.72), box(0.02, 0.07, 0.18, '#a5d8ff', 0.69, 0.1, 0.72), box(0.3, 0.06, 0.012, d.roof, 0.35, 0.14, 0.823)); // Xe tải giao hàng: thùng, đầu xe, kính, logo
+  for (const x of [0.22, 0.56]) for (const z of [0.62, 0.82]) p.push(paint(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 8).rotateX(Math.PI / 2).translate(x, 0.04, z), '#222222')); // 4 bánh xe tải
+  p.push(box(0.12, 0.012, 0.012, '#f8f9fa', -0.75, 0.12, 0.6), bush(-0.85, 0.85, 0.08), bush(0.85, -0.85, 0.08)); // Vạch, bụi cây góc sân
+  return p; // Trả về các khối
+} // Hết cửa hàng
+
+function restaurantNew(d) { // Nhà hàng kiểu Á 2 tầng: mái ngói xanh cong 2 lớp, cột đỏ, đèn lồng đỏ, bàn ô dù ngoài sân
+  const p = [box(1.9, 0.012, 1.9, PAD, 0, 0, 0), box(1.5, 0.48, 1.0, d.wall, 0, 0, -0.4), roof(1.84, 0.16, 1.34, d.roof, 0, 0.48, -0.4, 0.82, 0.74), box(1.1, 0.38, 0.7, d.wall, 0, 0.64, -0.45), roof(1.4, 0.3, 1.0, d.roof, 0, 1.02, -0.45, 0.45, 0)]; // Sân, tầng 1, mái tầng 1, tầng 2, mái chóp trên
+  for (const x of [-0.7, -0.24, 0.24, 0.7]) p.push(box(0.05, 0.48, 0.05, '#c92a2a', x, 0, 0.12)); // 4 cột đỏ mặt tiền
+  p.push(win(0.9, 0.26, 0, 0.08, 0.105), box(0.2, 0.32, 0.016, '#7f5539', 0, 0, 0.11), win(0.7, 0.2, 0, 0.72, -0.095), box(0.5, 0.1, 0.02, '#c92a2a', 0, 0.48, 0.25), box(0.36, 0.04, 0.022, '#ffd43b', 0, 0.51, 0.26)); // Kính, cửa, kính tầng 2, biển đỏ chữ vàng
+  for (const x of [-0.47, 0.47]) p.push(cyl(0.004, 0.004, 0.08, 3, '#212529', x, 0.38, 0.2), cyl(0.045, 0.045, 0.08, 8, '#e03131', x, 0.31, 0.2)); // 2 đèn lồng đỏ treo dưới mái
+  for (const [x, z, c] of [[-0.55, 0.55, '#f8f9fa'], [0.55, 0.55, '#ffd43b'], [-0.55, 0.85, '#ffd43b'], [0.55, 0.85, '#f8f9fa']]) p.push(...umbrella(x, z, c)); // 4 bàn ô dù ngoài sân
+  p.push(bush(-0.85, 0.2, 0.07), bush(0.85, 0.2, 0.07), ...treeParts(0.82, -0.82, 0.8)); // Chậu cây và cây sau nhà
+  return p; // Trả về các khối
+} // Hết nhà hàng
+
+function marketNew(d) { // Siêu thị: nhà hộp lớn, sảnh kính có mái đón, biển hiệu to, máy lạnh trên mái, bãi xe có xe đẩy hàng
+  const p = [box(2.9, 0.012, 2.9, '#495057', 0, 0, 0), box(2.6, 0.8, 1.4, d.wall, 0, 0, -0.7), box(2.64, 0.06, 1.44, d.roof, 0, 0.8, -0.7)]; // Bãi xe nhựa đường, thân, mái
+  p.push(win(0.9, 0.5, 0, 0, 0.006), box(1.1, 0.05, 0.4, d.roof, 0, 0.52, 0.2), box(1.6, 0.22, 0.04, d.roof, 0, 0.56, 0.01), box(1.2, 0.1, 0.045, '#ffd43b', 0, 0.62, 0.02)); // Sảnh kính, mái đón, biển hiệu, chữ vàng giả
+  for (const x of [-1.0, -0.7, 0.7, 1.0]) p.push(win(0.22, 0.3, x, 0.1, 0.006)); // Cửa kính trưng bày 2 bên
+  for (const [x, z] of [[-0.8, -0.9], [-0.4, -0.9], [0.6, -0.5]]) p.push(box(0.24, 0.14, 0.2, '#adb5bd', x, 0.86, z)); // Máy lạnh trên mái
+  for (let i = 0; i < 7; i++) p.push(box(0.025, 0.014, 0.42, '#f8f9fa', -1.2 + i * 0.4, 0, 0.9)); // Vạch kẻ ô đỗ
+  [['#e63946', -1.0], ['#adb5bd', -0.2], ['#2a9d8f', 0.6], ['#f8f9fa', 1.0]].forEach(([c, x]) => p.push(...car(x, 0.92, c, Math.PI / 2))); // 4 xe đang đậu
+  p.push(box(0.3, 0.12, 0.12, '#ced4da', -0.65, 0, 0.35), box(0.3, 0.012, 0.13, '#e03131', -0.65, 0.12, 0.35), box(2.9, 0.08, 0.1, '#2b8a3e', 0, 0, 1.4)); // Chỗ để xe đẩy hàng và hàng cây xanh cuối bãi
+  return p; // Trả về các khối
+} // Hết siêu thị
+
+function officeNew(d) { // Khu văn phòng 2 tháp kính cao thấp nối nhau bằng cầu kính, vườn trên mái, sân có tượng
+  const p = [box(2.9, 0.012, 2.9, PAD, 0, 0, 0)]; // Sân lát gạch
+  const towerAt = (x, z, w, h, core) => { p.push(box(w, h, w, core, x, 0, z), box(w + 0.04, 0.05, w + 0.04, '#f8f9fa', x, h, z)); for (let y = 0.1; y < h - 0.1; y += 0.22) p.push(box(w + 0.03, 0.13, w + 0.03, GLASS, x, y, z)); }; // 1 tháp: lõi màu, viền mái trắng, dải kính từng tầng
+  towerAt(-0.45, -0.5, 1.1, 3.0, d.roof); towerAt(0.7, -0.3, 0.9, 2.0, '#495057'); // Tháp cao xanh và tháp thấp xám
+  p.push(box(0.4, 0.18, 0.3, GLASS, 0.15, 1.3, -0.4), box(0.9, 0.04, 0.9, '#69db7c', 0.7, 2.05, -0.3), bush(0.55, -0.4, 0.09), bush(0.85, -0.15, 0.07, '#f783ac')); // Cầu kính nối 2 tháp, vườn trên mái tháp thấp
+  p.push(box(0.5, 0.04, 0.4, d.roof, -0.45, 0.35, 0.2), box(0.3, 0.3, 0.014, '#343a40', -0.45, 0, 0.056), cyl(0.012, 0.012, 0.5, 4, '#868e96', -0.2, 3.05, -0.7)); // Mái đón sảnh, cửa sảnh, ăng ten
+  p.push(box(0.2, 0.08, 0.2, '#adb5bd', 0.6, 0, 0.8), paint(new THREE.TorusKnotGeometry(0.08, 0.025, 24, 4).translate(0.6, 0.22, 0.8), '#e03131')); // Bệ và tượng trang trí màu đỏ
+  p.push(...treeParts(-1.25, 1.2, 1), ...treeParts(1.25, 1.2, 1), ...treeParts(-1.25, 0.4, 0.8), box(0.08, 0.06, 0.36, '#8d5524', -0.1, 0.04, 1.0)); // Cây và ghế dài trên sân
+  return p; // Trả về các khối
+} // Hết văn phòng
+
+function mallNew(d) { // Trung tâm thương mại: khối lớn có sọc màu, sảnh trụ kính mái vòm, màn hình quảng cáo lớn, nhà đỗ xe nhiều tầng có xe, cờ và cây
+  const p = [box(3.9, 0.012, 3.9, PAD, 0, 0, 0), box(2.6, 1.1, 2.2, d.wall, -0.5, 0, -0.75), box(2.64, 0.08, 2.24, d.roof, -0.5, 1.1, -0.75), box(2.62, 0.1, 2.22, d.roof, -0.5, 0.5, -0.75)]; // Sân, thân, mái, sọc màu giữa thân
+  p.push(cyl(0.55, 0.55, 1.2, 14, GLASS, -0.5, 0, 0.35), paint(new THREE.SphereGeometry(0.55, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(-0.5, 1.2, 0.35), '#a5d8ff'), box(0.8, 0.5, 0.03, '#bde0fe', 0.4, 0.55, 0.37)); // Sảnh trụ kính, mái vòm kính, màn hình quảng cáo (sáng ban đêm)
+  for (const x of [-1.5, -1.1, 0.5]) p.push(win(0.3, 0.3, x, 0.12, 0.356)); // Cửa kính trưng bày
+  for (let lv = 0; lv < 4; lv++) p.push(box(0.85, 0.04, 2.4, '#adb5bd', 1.45, lv * 0.32, -0.6)); // Nhà đỗ xe: 4 tầng sàn
+  for (const x of [1.06, 1.84]) for (const z of [-1.75, -0.6, 0.55]) p.push(box(0.05, 0.96, 0.05, '#868e96', x, 0, z)); // Cột nhà đỗ xe
+  [['#e63946', 0.04, -1.2], ['#457b9d', 0.36, -0.3], ['#ffb703', 0.68, 0.2], ['#f8f9fa', 0.36, -1.4], ['#2a9d8f', 0.68, -0.9]].forEach(([c, y, z]) => p.push(...car(1.45, z, c).map((g) => g.translate(0, y, 0)))); // Xe đậu trên các tầng
+  for (const [x, c] of [[-1.6, '#e03131'], [-1.25, '#fab005'], [0.25, '#1c7ed6'], [0.6, '#2b8a3e']]) p.push(cyl(0.012, 0.012, 0.8, 4, '#ced4da', x, 0, 1.6), box(0.2, 0.12, 0.01, c, x + 0.1, 0.65, 1.6)); // 4 cột cờ
+  p.push(...treeParts(-1.7, 0.6, 1), ...treeParts(1.0, 1.35, 1), ...treeParts(1.6, 1.35, 1), cyl(0.3, 0.32, 0.08, 12, '#adb5bd', -0.5, 0, 1.4), cyl(0.25, 0.25, 0.09, 12, '#48cae4', -0.5, 0, 1.4)); // Cây và bồn nước trước sảnh
+  return p; // Trả về các khối
+} // Hết trung tâm thương mại
+
+const DESIGNS = { house_blue: houseBlue, house_orange: houseOrange, house_wood: houseWood, house_red: houseRed, townhouse, villa: villaNew, apartment: apartmentNew, tower: towerNew, shop: shopNew, restaurant: restaurantNew, market: marketNew, office: officeNew, mall: mallNew }; // Công trình có mẫu riêng (vẽ đúng cỡ ô thật)
+
+const BUILDERS = { power, tree, park, fire, solar, school, cafe: cafeNew, wind, police, water, factory, pagoda, hospital, nuclear, stadium }; // Bảng chọn hàm dựng theo loại công trình
+const BASE_SIZE = { power: 3, tree: 1, park: 2, fire: 2, solar: 2, school: 2, cafe: 1, wind: 1, police: 2, water: 1, factory: 3, pagoda: 2, hospital: 3, nuclear: 3, stadium: 3 }; // Mỗi hàm dựng vốn vẽ cho cỡ bao nhiêu ô
 export const makeBuildingMesh = (def) => bake(def.id, () => { // Tạo model cho 1 công trình theo dữ liệu, phóng to theo cỡ ô thật
-  const k = def.size / BASE_SIZE[def.kind], v = def.kind === 'apartment' ? Math.min(k, 1.5) : k; // Hệ số phóng ngang, và phóng đứng (nhà cao tầng đã cao theo số tầng nên chỉ phóng đứng tối đa 1,5)
-  return BUILDERS[def.kind](def).map((g) => g.scale(k, v, k)); // Dựng các khối rồi phóng từng khối
+  if (DESIGNS[def.id]) return DESIGNS[def.id](def); // Công trình có mẫu riêng thì dựng luôn (đã đúng cỡ)
+  const k = def.size / BASE_SIZE[def.kind]; // Hệ số phóng theo cỡ ô thật
+  return BUILDERS[def.kind](def).map((g) => g.scale(k, k, k)); // Dựng các khối rồi phóng từng khối
 }); // Hết tạo model công trình
 
 export function makeRoadMesh(mask, ok = true, bridge = false) { // Tạo ô đường; mask cho biết nối về hướng nào (1 Bắc, 2 Đông, 4 Nam, 8 Tây), ok = đã nối cao tốc, bridge = ô cầu bắc qua sông

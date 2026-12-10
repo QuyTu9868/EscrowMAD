@@ -35,6 +35,7 @@
 - Ngày đêm 10 phút 1 vòng, nhiệm vụ hằng ngày 3 cái, hướng dẫn chơi lần đầu 8 bước (Claude tự quyết theo yêu cầu "làm hết").
 - Giao diện: biểu tượng vật thể thành phố (tab, đường, đất, thành phố 2) là ảnh 3D chụp từ model gốc bằng three.js, biểu tượng khác dùng Fluent Emoji Flat (Microsoft, MIT), nút công trình là ảnh 3D thu nhỏ, chỉ giữ số (tên hiện khi chạm) (quyết 12/2026, đổi từ pixel tự vẽ vì nhìn chưa đẹp).
 - Giao diện kiểu "Đồ chơi" (quyết 12/2026, người làm chọn mẫu 1 trong 3): viền đen dày, bóng đổ đặc, màu tươi, font Baloo 2 (OFL). Số từ 1.000 ghi K, từ 1.000.000 ghi M, cho vàng, dân, điện. Có màn hình chính (nền bản đồ thật bay vòng, ít chữ, nhiều hình) và bảng Cài đặt: FPS 60/30, Đồ hoạ Cao/Trung/Thấp (độ nét 3/2/1 lần), Khử răng cưa, Âm thanh, Hiện FPS.
+- Model công trình (quyết 12/2026, người làm yêu cầu): mỗi nhà ở và công trình kinh doanh có mẫu riêng giống ngoài đời (ban công, garage, xe hơi, hồ bơi, nhà ống Việt Nam có bồn nước inox...), chỉ giữ cỡ ô, kiểu dáng và màu khác hết. Vẫn style low-poly dựng bằng khối.
 - Cân bằng: chỉnh theo mô phỏng; nhà cấp cao lời hơn trên mỗi ô, giá đất tăng theo bình phương số mảnh.
 
 ## Hoãn lại (chưa làm ở bản 1)
