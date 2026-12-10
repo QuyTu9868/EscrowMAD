@@ -190,11 +190,15 @@ function stadium(d) { // Sân vận động 3x3: khán đài quanh sân cỏ
 } // Hết sân vận động
 
 const BUILDERS = { house, apartment, shop, power, tree, park, fire, solar, school, villa, office, cafe, wind, police, water, factory, pagoda, hospital, mall, nuclear, stadium }; // Bảng chọn hàm dựng theo loại công trình
-export const makeBuildingMesh = (def) => bake(def.id, () => BUILDERS[def.kind](def)); // Tạo model cho 1 công trình theo dữ liệu
+const BASE_SIZE = { house: 1, apartment: 1, shop: 2, power: 3, tree: 1, park: 2, fire: 2, solar: 2, school: 2, villa: 2, office: 2, cafe: 1, wind: 1, police: 2, water: 1, factory: 3, pagoda: 2, hospital: 3, mall: 3, nuclear: 3, stadium: 3 }; // Mỗi hàm dựng vốn vẽ cho cỡ bao nhiêu ô
+export const makeBuildingMesh = (def) => bake(def.id, () => { // Tạo model cho 1 công trình theo dữ liệu, phóng to theo cỡ ô thật
+  const k = def.size / BASE_SIZE[def.kind], v = def.kind === 'apartment' ? Math.min(k, 1.5) : k; // Hệ số phóng ngang, và phóng đứng (nhà cao tầng đã cao theo số tầng nên chỉ phóng đứng tối đa 1,5)
+  return BUILDERS[def.kind](def).map((g) => g.scale(k, v, k)); // Dựng các khối rồi phóng từng khối
+}); // Hết tạo model công trình
 
-export function makeRoadMesh(mask) { // Tạo ô đường; mask cho biết nối về hướng nào (1 Bắc, 2 Đông, 4 Nam, 8 Tây)
-  return bake('road' + mask, () => { // Mỗi kiểu nối chỉ dựng 1 lần
-    const A = '#55595f', L = '#f1f1f1', parts = [box(1, 0.025, 1, '#c9c9c9', 0, 0, 0), box(0.7, 0.04, 0.7, A, 0, 0, 0)]; // Vỉa hè xám nhạt và mặt nhựa ở giữa
+export function makeRoadMesh(mask, ok = true) { // Tạo ô đường; mask cho biết nối về hướng nào (1 Bắc, 2 Đông, 4 Nam, 8 Tây), ok = đã nối cao tốc
+  return bake('road' + mask + (ok ? '' : 'x'), () => { // Mỗi kiểu nối chỉ dựng 1 lần
+    const A = ok ? '#55595f' : '#8a4b4b', L = '#f1f1f1', parts = [box(1, 0.025, 1, '#c9c9c9', 0, 0, 0), box(0.7, 0.04, 0.7, A, 0, 0, 0)]; // Vỉa hè xám nhạt và mặt nhựa ở giữa
     if (mask & 1) parts.push(box(0.7, 0.04, 0.15, A, 0, 0, -0.425), box(0.04, 0.045, 0.16, L, 0, 0, -0.33)); // Nối lên Bắc: kéo mặt nhựa tới mép và vạch kẻ
     if (mask & 2) parts.push(box(0.15, 0.04, 0.7, A, 0.425, 0, 0), box(0.16, 0.045, 0.04, L, 0.33, 0, 0)); // Nối sang Đông
     if (mask & 4) parts.push(box(0.7, 0.04, 0.15, A, 0, 0, 0.425), box(0.04, 0.045, 0.16, L, 0, 0, 0.33)); // Nối xuống Nam
@@ -254,3 +258,18 @@ export function makeCar(i) { // Tạo 1 xe theo mẫu i, đầu xe hướng về
   }); // Hết dựng xe
 } // Hết hàm xe
 
+
+export function makeHighway(z0, z1) { // Cao tốc 6 làn chạy ngang hết bản đồ, chiếm các hàng ô z0..z1 (toạ độ 3D), có dải phân cách giữa
+  return bake('highway', () => { // Chỉ dựng 1 lần
+    const W = z1 - z0, L = 500, mid = (z0 + z1) / 2, parts = [box(L, 0.03, W, '#b0b0b0', 0, 0, mid), box(L, 0.045, W - 0.1, '#43474d', 0, 0, mid)]; // Lề xám nhạt và mặt nhựa sẫm dài 500 ô
+    parts.push(box(L, 0.16, 0.1, '#e9ecef', 0, 0, mid), box(L, 0.05, 0.04, '#ffd60a', 0, 0.16, mid)); // Dải phân cách bê tông ở giữa, viền vàng trên nóc
+    for (const e of [z0 + 0.08, z1 - 0.08]) parts.push(box(L, 0.05, 0.03, '#f8f9fa', 0, 0, e)); // Vạch trắng liền 2 mép đường
+    const lane = (W / 2 - 0.15) / 3; // Bề rộng 1 làn (mỗi chiều 3 làn)
+    for (const side of [-1, 1]) for (const i of [1, 2]) { // 2 vạch đứt chia 3 làn ở mỗi chiều
+      const z = mid + side * (0.1 + lane * i); // Vị trí vạch
+      for (let x = -150; x < 150; x += 1.5) parts.push(box(0.6, 0.05, 0.03, '#f8f9fa', x, 0, z)); // Vạch đứt khúc dài 0,6 cách 1,5 (chỉ vẽ đoạn giữa cho nhẹ máy)
+    } // Hết vạch làn
+    return parts; // Trả về các khối
+  }); // Hết dựng cao tốc
+} // Hết hàm cao tốc
+export const highwayLanes = (z0, z1) => { const W = z1 - z0, mid = (z0 + z1) / 2, lane = (W / 2 - 0.15) / 3; return [0, 1, 2].map((i) => mid + 0.1 + lane * (i + 0.5)).concat([0, 1, 2].map((i) => mid - 0.1 - lane * (i + 0.5))); }; // Tâm 6 làn: 3 làn đầu phía Nam (xe chạy sang Đông), 3 làn sau phía Bắc (xe chạy sang Tây)

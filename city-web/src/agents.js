@@ -1,13 +1,21 @@
 // Người đi bộ trên vỉa hè và xe chạy trên đường
-import { DIRS, key, parseKey } from './state.js'; // Hướng và hàm khoá ô
+import { DIRS, key, parseKey, HWY_Z0, HWY_Z1, MAP_SIZE } from './state.js'; // Hướng, hàm khoá ô, vị trí cao tốc
 import { tileToWorld } from './world.js'; // Đổi ô ra vị trí 3D
-import { makePerson, makeCar, PERSON_KINDS, CAR_KINDS } from './models.js'; // Model người và xe
+import { makePerson, makeCar, PERSON_KINDS, CAR_KINDS, highwayLanes } from './models.js'; // Model người và xe, tâm các làn cao tốc
 
-const MAX_PEOPLE = 40, MAX_CARS = 20; // Giới hạn số người và xe để điện thoại chạy mượt
+const MAX_PEOPLE = 40, MAX_CARS = 20, HWY_CARS = 30, HWY_SPAN = 80; // Giới hạn số người và xe để điện thoại chạy mượt, số xe trên cao tốc, xe cao tốc chạy vòng trong đoạn -90..90
+// Người và xe chỉ để trang trí, không ảnh hưởng luật chơi, nhưng phản ứng theo sự kiện: cháy thì người chạy tán loạn và xe dừng, bão thì ít người ra đường và xe chạy chậm, động đất thì mọi người đứng khựng, vui thì người nhảy lên
 
 export function createAgents(scene) { // Tạo bộ quản lý người và xe
   const people = [], cars = []; // Danh sách người, danh sách xe
-  let spawnTimer = 0; // Đồng hồ thêm dần từng người, từng xe
+  let spawnTimer = 0, freeze = 0, cheer = 0, clock = 0; // Đồng hồ thêm dần người xe, thời gian còn đứng khựng (động đất), thời gian còn nhảy mừng, đồng hồ chung
+  const H = MAP_SIZE / 2, lanes = highwayLanes(HWY_Z0 - H, HWY_Z1 + 1 - H), hwy = []; // Tâm 6 làn cao tốc (toạ độ 3D) và danh sách xe cao tốc
+  for (let i = 0; i < HWY_CARS; i++) { // Tạo sẵn xe cao tốc, chia đều 6 làn
+    const lane = i % 6, east = lane < 3, mesh = makeCar(Math.floor(Math.random() * CAR_KINDS)); // Làn, chiều chạy (3 làn phía Nam chạy sang Đông), mẫu xe ngẫu nhiên
+    mesh.position.set(-HWY_SPAN + Math.random() * HWY_SPAN * 2, 0.05, lanes[lane]); mesh.rotation.y = east ? 0 : Math.PI; scene.add(mesh); // Đặt ngẫu nhiên dọc làn, quay đầu theo chiều chạy
+    hwy.push({ mesh, speed: (east ? 1 : -1) * (2.5 + (lane % 3) * 0.8 + Math.random() * 0.4) }); // Làn trong chạy nhanh hơn làn ngoài
+  } // Hết tạo xe cao tốc
+  function react(kind) { if (kind === 'quake') freeze = 2.5; else if (kind === 'cheer') cheer = 2; } // Nhận sự kiện từ game: động đất thì khựng 2,5 giây, vui thì nhảy 2 giây
 
   const neighbors = (city, x, z) => DIRS.map(([dx, dz]) => [x + dx, z + dz]).filter(([a, b]) => city.roads.has(key(a, b))); // Các ô đường sát bên
   function randomRoad(city) { const all = [...city.roads]; return parseKey(all[Math.floor(Math.random() * all.length)]); } // Chọn ngẫu nhiên 1 ô đường
@@ -22,9 +30,17 @@ export function createAgents(scene) { // Tạo bộ quản lý người và xe
 
   function remove(list) { const a = list.pop(); scene.remove(a.mesh); } // Bỏ bớt 1 người hoặc xe
 
+  function nearFire(city, x, z, r) { // Ô (x,z) có nằm gần nhà đang cháy trong vòng r ô không
+    for (const id of city.fires.keys()) { const b = city.buildings.get(id); if (b && Math.abs(b.x + b.def.size / 2 - x) <= r + b.def.size / 2 && Math.abs(b.z + b.def.size / 2 - z) <= r + b.def.size / 2) return true; } // So khoảng cách tới tâm từng nhà cháy
+    return false; // Không gần đám cháy nào
+  } // Hết hàm gần lửa
+
   function step(city, a, dt, isCar) { // Di chuyển 1 người hoặc xe trong dt giây
     if (!city.roads.has(key(a.tx, a.tz))) { const [x, z] = randomRoad(city); a.fx = a.tx = x; a.fz = a.tz = z; a.t = 1; } // Đường dưới chân bị xoá thì chuyển sang chỗ khác
-    a.t += a.speed * dt; // Đi thêm 1 đoạn
+    const fire = city.fires.size > 0 && nearFire(city, a.tx, a.tz, isCar ? 2 : 5); // Có đám cháy gần không
+    let mult = freeze > 0 ? 0 : 1; // Động đất thì đứng khựng
+    if (isCar) { if (fire) mult = 0; if (city.storm > 0) mult *= 0.5; } else if (fire) mult *= 3; // Xe dừng gần lửa và chạy chậm khi bão, người gần lửa chạy gấp 3
+    a.t += a.speed * dt * mult; // Đi thêm 1 đoạn
     if (a.t >= 1) { // Đã tới ô đích
       const opts = neighbors(city, a.tx, a.tz), fwd = opts.filter(([x, z]) => x !== a.fx || z !== a.fz); // Các ô đi tiếp được, ưu tiên không quay đầu
       const pick = fwd.length ? fwd : opts; // Hết đường thì quay đầu
@@ -36,14 +52,17 @@ export function createAgents(scene) { // Tạo bộ quản lý người và xe
     p.y = isCar ? 0.04 : 0.025; a.mesh.position.copy(p); // Đặt lên mặt đường hoặc vỉa hè
     if (dx || dz) a.mesh.rotation.y = isCar ? Math.atan2(-dz, dx) : Math.atan2(dx, dz); // Quay mặt theo hướng đi (xe có đầu ở +x, người có mặt ở +z)
     if (!isCar) { // Người thì vung tay chân
-      const u = a.mesh.userData, moving = dx || dz ? 1 : 0, s = Math.sin((a.phase += dt * 9)) * 0.6 * moving; // Góc vung theo nhịp bước
+      const u = a.mesh.userData, moving = (dx || dz) && mult > 0 ? 1 : 0, s = Math.sin((a.phase += dt * 9 * Math.max(mult, 0.0001))) * 0.6 * moving; // Góc vung theo nhịp bước (đứng khựng thì không vung)
       u.legL.rotation.x = s; u.legR.rotation.x = -s; u.armL.rotation.x = -s; u.armR.rotation.x = s; // Chân và tay vung ngược nhau
+      if (fire) { u.armL.rotation.x = u.armR.rotation.x = Math.PI; } // Gần lửa thì giơ 2 tay lên hoảng hốt
+      if (cheer > 0) { a.mesh.position.y += Math.abs(Math.sin(clock * 10 + a.phase)) * 0.12; u.armL.rotation.x = u.armR.rotation.x = Math.PI * 0.9; } // Ăn mừng thì nhảy lên và giơ tay
     } // Hết vung tay chân
   } // Hết hàm di chuyển
 
   function update(city, dt) { // Gọi mỗi khung hình
+    freeze = Math.max(0, freeze - dt); cheer = Math.max(0, cheer - dt); clock += dt; // Đếm ngược các phản ứng
     const roads = city.roads.size; // Số ô đường
-    const wantPeople = roads ? Math.min(MAX_PEOPLE, Math.floor(city.population / 3)) : 0; // Cứ 3 dân thì có 1 người đi dạo
+    const wantPeople = roads ? Math.floor(Math.min(MAX_PEOPLE, Math.floor(city.population / 3)) * (city.storm > 0 ? 0.3 : 1)) : 0; // Cứ 3 dân thì có 1 người đi dạo, bão thì chỉ còn 30% ra đường
     const wantCars = roads >= 4 ? Math.min(MAX_CARS, Math.floor(roads / 6) + Math.floor(city.population / 25)) : 0; // Xe theo số ô đường và số dân
     while (people.length > wantPeople) remove(people); // Thừa người thì bỏ bớt
     while (cars.length > wantCars) remove(cars); // Thừa xe thì bỏ bớt
@@ -51,8 +70,10 @@ export function createAgents(scene) { // Tạo bộ quản lý người và xe
     if (spawnTimer > 0.4) { spawnTimer = 0; if (people.length < wantPeople) spawn(city, people, false); if (cars.length < wantCars) spawn(city, cars, true); } // Mỗi 0,4 giây thêm tối đa 1 người, 1 xe
     for (const a of people) step(city, a, dt, false); // Cho từng người đi
     for (const a of cars) step(city, a, dt, true); // Cho từng xe chạy
+    const hm = freeze > 0 ? 0 : city.storm > 0 ? 0.5 : 1; // Xe cao tốc dừng khi động đất, chậm lại khi bão
+    for (const c of hwy) { c.mesh.position.x += c.speed * dt * hm; if (c.mesh.position.x > HWY_SPAN) c.mesh.position.x -= HWY_SPAN * 2; if (c.mesh.position.x < -HWY_SPAN) c.mesh.position.x += HWY_SPAN * 2; } // Chạy thẳng, ra khỏi đoạn thì vòng lại đầu kia
   } // Hết cập nhật
 
   function reset() { while (people.length) remove(people); while (cars.length) remove(cars); } // Xoá hết (khi chơi ván mới)
-  return { update, reset, people, cars }; // Các hàm cho file khác dùng
+  return { update, reset, react, people, cars, hwy }; // Các hàm cho file khác dùng
 } // Hết bộ quản lý

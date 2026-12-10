@@ -36,3 +36,11 @@ button { font: inherit; color: inherit; cursor: pointer; } /* Nút dùng cùng f
 #rotate-hint { display: none; position: fixed; inset: 0; z-index: 10; background: #2f5d46; color: #fff; font-size: 20px; align-items: center; justify-content: center; text-align: center; padding: 24px; } /* Lời nhắc xoay ngang phủ kín màn hình, mặc định ẩn */
 @media (orientation: portrait) { #rotate-hint { display: flex; } } /* Màn hình dọc thì hiện lời nhắc */
 @media (max-height: 380px) { #hud span:not(.spacer) { padding: 4px 8px; font-size: 13px; } .tool { min-height: 46px; } } /* Màn hình thấp thì thu nhỏ một chút */
+#info { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 52px; width: 230px; background: #fffffff2; border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 20px #0003; font-size: 13px; z-index: 4; } /* Bảng thông tin công trình ở góc phải trên */
+#info[hidden] { display: none; } /* Ẩn bảng khi không chọn gì */
+#info b { font-size: 15px; } /* Tên công trình chữ to hơn */
+#info .warn { color: #e03131; font-weight: 700; } /* Dòng cảnh báo màu đỏ */
+#info button { min-height: 40px; margin: 8px 4px 0 0; border: 0; border-radius: 10px; padding: 0 10px; background: #e9ecef; font-weight: 600; } /* Nút trong bảng */
+#info-upgrade { background: #2f5d46 !important; color: #fff; } /* Nút nâng cấp màu xanh đậm */
+#info-upgrade:disabled { opacity: 0.45; } /* Không nâng được thì mờ đi */
+#info-sell { background: #ffe3e3 !important; color: #c92a2a; } /* Nút bán màu đỏ nhạt */

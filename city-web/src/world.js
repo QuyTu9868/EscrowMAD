@@ -1,7 +1,7 @@
 // Phần vẽ thế giới: mặt đất, lưới ô, mảnh đất đã mua, đường, công trình, ô sáng (highlight)
 import * as THREE from 'three'; // Thư viện vẽ 3D
-import { MAP_SIZE, CAP_SIZE, CAP_START, PLOT, PLOTS_PER_SIDE, DIRS, key, parseKey } from './state.js'; // Hằng số bản đồ và hàm khoá ô
-import { makeBuildingMesh, makeRoadMesh } from './models.js'; // Hàm dựng model
+import { MAP_SIZE, CAP_SIZE, CAP_START, PLOT, PLOTS_PER_SIDE, DIRS, HWY_Z0, HWY_Z1, key, parseKey, isHighway } from './state.js'; // Hằng số bản đồ và hàm khoá ô
+import { makeBuildingMesh, makeRoadMesh, makeHighway } from './models.js'; // Hàm dựng model
 
 const HALF = MAP_SIZE / 2; // Nửa bản đồ (250), dùng để đặt ô số 250 vào giữa thế giới 3D
 export const tileToWorld = (x, z) => new THREE.Vector3(x - HALF + 0.5, 0, z - HALF + 0.5); // Đổi toạ độ ô ra vị trí 3D (tâm ô)
@@ -23,6 +23,7 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
   const cap = flatPlane(CAP_SIZE, '#a3b689', -0.02); cap.position.x = cap.position.z = capCenter; scene.add(cap); // Đất có thể mua (màu xám xanh)
   const plotLayer = new THREE.Group(), roadLayer = new THREE.Group(), buildingLayer = new THREE.Group(); // 3 lớp: đất, đường, công trình
   scene.add(plotLayer, roadLayer, buildingLayer); // Thêm vào sân khấu
+  const highway = makeHighway(HWY_Z0 - HALF, HWY_Z1 + 1 - HALF); highway.position.x = CAP_START + CAP_SIZE / 2 - HALF; highway.position.y = 0.005; scene.add(highway); // Cao tốc 6 làn cố định, nằm ngay dưới mảnh đất đầu
   const roadMeshes = new Map(), buildingMeshes = new Map(); // Tra model theo ô đường và theo id công trình
   const ownedMat = new THREE.MeshLambertMaterial({ color: '#8cc56d' }); // Màu cỏ của đất đã mua
   const gridMat = new THREE.LineBasicMaterial({ color: '#76ad58' }); // Màu đường kẻ lưới ô
@@ -47,7 +48,7 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
 
   function roadMask(city, x, z) { // Tính đường ở ô (x,z) nối với những hướng nào
     let m = 0; // Chưa nối hướng nào
-    DIRS.forEach(([dx, dz], i) => { if (city.roads.has(key(x + dx, z + dz))) m |= 1 << i; }); // Hàng xóm có đường thì bật bit hướng đó
+    DIRS.forEach(([dx, dz], i) => { if (city.roads.has(key(x + dx, z + dz)) || isHighway(x + dx, z + dz)) m |= 1 << i; }); // Hàng xóm có đường (hoặc là cao tốc) thì bật bit hướng đó
     return m; // Trả về mã nối
   } // Hết tính nối
 
@@ -57,10 +58,14 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
     for (const k of todo) { // Xét từng ô
       const old = roadMeshes.get(k); if (old) { roadLayer.remove(old); roadMeshes.delete(k); } // Xoá model cũ
       if (!city.roads.has(k)) continue; // Ô không còn đường thì thôi
-      const [x, z] = parseKey(k), m = makeRoadMesh(roadMask(city, x, z)); // Dựng model mới đúng kiểu nối
-      m.position.copy(tileToWorld(x, z)); roadLayer.add(m); roadMeshes.set(k, m); // Đặt vào đúng ô
+      addRoad(city, k); // Dựng model mới đúng kiểu nối
     } // Hết duyệt
+    for (const [k, m] of roadMeshes) if (m.userData.ok !== city.connected.has(k)) { roadLayer.remove(m); addRoad(city, k); } // Ô nào vừa nối hoặc vừa mất nối cao tốc thì vẽ lại màu
   } // Hết vẽ đường
+  function addRoad(city, k) { // Dựng và đặt 1 ô đường
+    const [x, z] = parseKey(k), ok = city.connected.has(k), m = makeRoadMesh(roadMask(city, x, z), ok); // Đường chưa nối cao tốc có màu đỏ sẫm
+    m.userData.ok = ok; m.position.copy(tileToWorld(x, z)); roadLayer.add(m); roadMeshes.set(k, m); // Nhớ trạng thái nối và đặt vào đúng ô
+  } // Hết dựng 1 ô đường
 
   function addBuilding(b) { // Vẽ 1 công trình
     const m = makeBuildingMesh(b.def); // Dựng model theo loại

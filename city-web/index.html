@@ -5,14 +5,14 @@
   <meta charset="UTF-8" /> <!-- Bảng mã UTF-8 để hiện đúng chữ có dấu -->
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" /> <!-- Vừa khít màn hình điện thoại, chặn trình duyệt tự phóng to -->
   <title>Thành phố nhỏ</title> <!-- Tên trên tab trình duyệt -->
-  <meta name="claude:search" content="Game xây thành phố 3D low-poly chơi trên trình duyệt điện thoại, màn hình ngang. Người chơi làm đường, đặt nhà, cửa hàng, nhà máy điện, mua thêm đất, lên cấp để mở khoá công trình mới. Có người đi bộ và xe chạy trên đường, kiểu city builder giống SimCity thu nhỏ." /> <!-- Mô tả ngắn để tìm trang -->
+  <meta name="claude:search" content="Game xây thành phố 3D low-poly chơi trên trình duyệt điện thoại, màn hình ngang. Người chơi nối đường vào cao tốc 6 làn, đặt nhà và cửa hàng từ 1x1 tới 4x4, chạm để nhận vàng, nâng cấp, bán công trình, mua thêm đất, lên cấp để mở khoá công trình mới. Có người đi bộ và xe chạy trên đường, kiểu city builder giống SimCity thu nhỏ." /> <!-- Mô tả ngắn để tìm trang -->
   <link rel="stylesheet" href="./src/style.css" /> <!-- Nạp file trang trí -->
 </head> <!-- Hết phần thông tin -->
 <body> <!-- Phần hiện ra màn hình -->
   <canvas id="fx-overlay"></canvas> <!-- Khung hiệu ứng pixel phủ màn hình (mưa, lên cấp...) -->
   <div id="hud"> <!-- Thanh tài nguyên phía trên -->
     <span id="hud-pop"></span> <!-- Số dân -->
-    <span id="hud-money"></span> <!-- Số tiền -->
+    <span id="hud-money"></span> <!-- Số vàng và vàng mỗi giờ -->
     <span id="hud-energy"></span> <!-- Điện -->
     <span id="hud-level"></span> <!-- Cấp thành phố -->
     <span class="spacer"></span> <!-- Khoảng trống đẩy các nút sang phải -->
@@ -29,6 +29,12 @@
     <button id="dialog-yes">Đồng ý</button> <!-- Nút đồng ý -->
     <button id="dialog-no">Huỷ</button> <!-- Nút huỷ -->
   </div> <!-- Hết hộp hỏi -->
+  <div id="info" hidden> <!-- Bảng thông tin công trình đang chọn, ban đầu ẩn -->
+    <div id="info-text"></div> <!-- Tên, Lv, sản lượng, kho vàng -->
+    <button id="info-upgrade"></button> <!-- Nút nâng cấp -->
+    <button id="info-sell"></button> <!-- Nút bán -->
+    <button id="info-close">Đóng</button> <!-- Nút đóng bảng -->
+  </div> <!-- Hết bảng thông tin -->
   <div id="rotate-hint">Xoay ngang điện thoại để chơi</div> <!-- Lời nhắc khi điện thoại đang dọc -->
   <script type="module" src="./src/main.js"></script> <!-- Chạy code chính -->
 </body> <!-- Hết phần hiện ra màn hình -->

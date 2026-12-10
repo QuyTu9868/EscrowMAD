@@ -12,31 +12,35 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 7. Tạo bản đóng gói để đưa lên web: `npm run build` (kết quả nằm trong thư mục `dist`).
 
 ## Cách chơi
+- **Cao tốc 6 làn**: chạy ngang bản đồ ngay mép dưới mảnh đất đầu, có sẵn, không xoá được. Mọi đường phải nối ra cao tốc mới được tính. Đường chưa nối có màu đỏ sẫm.
 - **Đường**: chạm ô đầu, rồi chạm ô cuối. Đường đi ngang trước rồi đi dọc, tự nối với nhau.
-- **Nhà**: phải nằm sát đường thì dân mới chuyển vào (3 giây thêm 1 người).
-- **Tiền**: cứ 5 giây thu 1 lần. Mỗi người dân nộp 1 tiền, cửa hàng cạnh đường thu thêm.
-- **Điện**: thiếu điện thì chỉ thu được 50 tới 100% tiền. Nhà máy điện tạo 40 điện, tốn 5 tiền mỗi lần thu.
-- **Cấp**: đủ dân thì lên cấp và mở công trình mới (cấp 2: 20 dân, cấp 3: 60, cấp 4: 150, cấp 5: 300, cấp 6: 500, cấp 7: 800).
+- **Nhà và cửa hàng**: phải sát đường đã nối cao tốc thì mới có dân và sinh vàng. Chưa nối thì trên nóc hiện dấu "!" đỏ.
+- **Cấp công trình**: nhà cấp càng cao càng to (1x1, 2x2, 3x3, tới 4x4), càng đắt và sinh càng nhiều vàng. Nhà máy và các nhà máy điện giữ cỡ cũ.
+- **Vàng**: không tự cộng vào túi. Mỗi công trình có kho riêng, sinh vàng theo giờ và đầy sau 1 khoảng thời gian cố định (mỗi loại một khác, 15 phút tới 3 giờ). Đầy thì ngừng sinh. Kho có từ 20% trở lên thì hiện đồng xu xoay. Dùng công cụ **Xem** chạm vào để nhận.
+- **Offline**: tắt game vẫn tính giờ. Mở lại sẽ thấy các kho đã đầy dần, chạm để nhận.
+- **Nâng cấp**: chạm công trình bằng Xem, bấm "Nâng Lv". Lv1 tới Lv5, chỉ tăng sản lượng (vàng hoặc điện), không đổi cỡ. Giá nâng = giá mua x 0,75 x Lv hiện tại.
+- **Bán**: công cụ Bán (hoặc nút Bán trong bảng thông tin). Được lại 50% tổng vàng đã bỏ ra (giá mua + nâng cấp) cộng vàng đang chờ. Bán nhà nhỏ để lấy chỗ xây nhà to.
+- **Dân, điện**: tự tính. Thiếu điện thì sản lượng vàng chỉ còn 50 tới 100%.
+- **Cấp thành phố**: đủ dân thì lên cấp và mở công trình mới (cấp 2: 20 dân, cấp 3: 60, cấp 4: 150, cấp 5: 300, cấp 6: 500, cấp 7: 800).
 - **Thưởng dân**: công viên, trường, đồn công an, tháp nước, chùa, bệnh viện, sân vận động làm nhà gần đó chứa thêm dân. Nhà máy thì ồn, nhà trong vòng 3 ô bớt 2 dân.
 - **Mua đất**: chạm mảnh xám sát đất của bạn. Mảnh sau đắt hơn mảnh trước. Tối đa 100x100.
-- **Xoá**: hoàn lại 50% tiền.
-- **Nhiệm vụ**: ô vàng góc trái. Làm xong được thưởng tiền, rồi hiện nhiệm vụ tiếp theo.
-- **Công viên, trường học**: nhà ở gần chứa thêm 2 dân (mỗi loại tính 1 lần).
+- **Nhiệm vụ**: ô vàng góc trái, 38 nhiệm vụ. Làm xong được thưởng vàng.
+- **Người và xe**: chỉ để trang trí. Gần đám cháy người chạy tán loạn giơ tay, xe dừng lại. Bão thì ít người ra đường, xe chạy chậm. Động đất thì ai cũng đứng khựng. Lên cấp, xong nhiệm vụ, nhận vàng thì người nhảy mừng.
 - **Thảm hoạ** (từ cấp 2, 3 tới 6 phút 1 lần, nút "Thảm hoạ: Bật/Tắt"):
-  - Cháy nhà: chạm vào nhà đang cháy để dập (30 tiền). Không dập trong 20 giây thì sập, lửa có thể lan. Có Trạm cứu hoả trong vòng 10 ô thì tự dập sau 4 giây.
-  - Bão: 25 giây, điện còn 50%, thu nhập còn 70%.
-  - Động đất: phá 2 tới 5 ô đường, phải làm lại.
-- Game tự lưu 15 giây 1 lần và khi rời trang. Có nút Lưu và Ván mới.
+  - Cháy nhà: chạm vào nhà đang cháy để dập (30 vàng). Không dập trong 20 giây thì sập (mất cả vàng đang chờ), lửa có thể lan. Có Trạm cứu hoả trong vòng 10 ô thì tự dập sau 4 giây.
+  - Bão: 25 giây, điện còn 50%, sản lượng vàng còn 70%.
+  - Động đất: phá 2 tới 5 ô đường, có thể làm khu phố mất nối cao tốc.
+- Game tự lưu 15 giây 1 lần và khi rời trang. Save cũ được chuyển sang luật mới: công trình không còn vừa chỗ (vì cỡ mới) được hoàn đủ vàng.
 
 ## Các file (muốn sửa gì thì mở file nào)
 | File | Lo việc gì |
 |---|---|
 | `src/data/buildings.js` | **Số liệu cân bằng** (giá, dân, điện, cấp), **danh sách công trình**, **nhiệm vụ**, **thảm hoạ**. Thêm kiểu nhà mới hoặc nhiệm vụ mới: thêm 1 dòng ở đây. |
-| `src/state.js` | Luật chơi: đặt, xoá, làm đường, mua đất, thu tiền, lên cấp, nhiệm vụ, thảm hoạ. |
+| `src/state.js` | Luật chơi: đặt, bán, làm đường, cao tốc và kết nối, kho vàng, nâng cấp, offline, mua đất, lên cấp, nhiệm vụ, thảm hoạ. |
 | `src/models.js` | Hình dáng nhà, đường, 5 kiểu người, 6 kiểu xe (dựng bằng khối hộp, nón, trụ). Đổi màu, đổi dáng ở đây. |
 | `src/world.js` | Vẽ mặt đất, lưới ô, mảnh đất, ô sáng. |
 | `src/camera.js` | Camera: kéo 1 ngón, chụm 2 ngón, chuột. Góc nghiêng, giới hạn zoom ở đầu file. |
-| `src/agents.js` | Người đi bộ và xe chạy trên đường. |
+| `src/agents.js` | Người đi bộ, xe chạy trên đường, xe trên cao tốc, phản ứng khi cháy, bão, động đất. |
 | `src/effects.js` | Hiệu ứng pixel art từ thư viện pixelfx. Muốn đổi hiệu ứng: đổi dòng `import` ở đầu file (danh sách 244 hiệu ứng: `node_modules/pixelfx/docs/CATALOG.md`). |
 | `src/ui.js`, `src/style.css`, `index.html` | Giao diện: thanh tài nguyên, nút công cụ, thông báo. |
 | `src/save.js` | Lưu và tải (localStorage), có lớp `cities` cho thành phố thứ hai sau này. |
@@ -55,6 +59,7 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - CP9: 5 cấp, mở khoá cửa hàng, nhà đỏ, chung cư, siêu thị.
 - CP11, CP15: 28 công trình chia 4 tab (Nhà ở, Kinh doanh, Điện, Công cộng), 7 cấp. CP12: 36 nhiệm vụ. CP13: 3 thảm hoạ có nút bật tắt.
 - CP16: hiệu ứng pixelfx.
+- CP17: cao tốc 6 làn, đường phải nối cao tốc, công trình 1x1 tới 4x4 theo cấp, kho vàng chạm để nhận, tính offline, nâng cấp Lv1-5, bán, người xe phản ứng theo sự kiện.
 - CP14: chờ PC, xem mục "Đóng gói app Android" bên dưới.
 - CP10: chưa làm GitHub Pages (sẽ làm công khai code). Tạm thời chơi qua link trang riêng tư trên claude.ai.
 

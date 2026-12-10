@@ -13,6 +13,7 @@ import * as rain from 'pixelfx/fx/weather/rain'; // Mưa phủ màn hình
 import * as levelUp from 'pixelfx/fx/ui/level-up'; // Chữ lên cấp
 import * as questComplete from 'pixelfx/fx/ui/quest-complete'; // Hoàn thành nhiệm vụ
 import * as confetti from 'pixelfx/fx/ui/confetti'; // Pháo giấy (mua đất)
+import * as coinSpin from 'pixelfx/fx/pickups/coin-spin'; // Đồng xu xoay (dấu báo có vàng chờ nhận)
 
 const WORLD_FX = { fire: [campfire, 1 / 70], poof: [poof, 1 / 60], smoke: [smokeBomb, 1 / 90], burnDown: [dirtExplosion, 1 / 80], splash: [splash, 1 / 70], lightning: [lightningStrike, 1 / 45], quake: [quake, 1 / 70], coins: [coinCollect, 1 / 70] }; // Hiệu ứng trong thế giới 3D: [mẫu, cỡ 1 pixel bằng bao nhiêu đơn vị 3D]
 const SCREEN_FX = { levelUp: [levelUp, { text: 'LEN CAP!' }], questComplete: [questComplete, { text: 'XONG NHIEM VU!' }], confetti: [confetti, {}] }; // Hiệu ứng phủ màn hình: [mẫu, tuỳ chọn]. Font pixel không có dấu nên chữ viết không dấu
@@ -63,5 +64,28 @@ export function createEffects(scene) { // Tạo bộ quản lý hiệu ứng
     composite(oframe, oimg.data, null); octx.putImageData(oimg, 0, 0); // Đổi ra ảnh trong suốt và vẽ lên khung phủ
   } // Hết cập nhật
 
-  return { spawn, screen, setRain, update, get count() { return live.length; } }; // Các hàm cho file khác dùng
+  const [cw, ch] = coinSpin.meta.size, coinCanvas = document.createElement('canvas'); coinCanvas.width = cw; coinCanvas.height = ch; // Khung vẽ dùng chung cho mọi đồng xu báo hiệu
+  const coinCtx = coinCanvas.getContext('2d'), coinImg = coinCtx.createImageData(cw, ch), coinFrame = createFrame(cw, ch), coinFx = createFx(coinSpin, { x: coinSpin.meta.origin[0], y: coinSpin.meta.origin[1] }); // Bút vẽ, ảnh tạm, khung pixel và 1 đồng xu xoay lặp mãi
+  const pixelTex = (c) => { const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; return t; }; // Biến khung vẽ thành ảnh dán pixel sắc nét
+  const coinTex = pixelTex(coinCanvas); // Ảnh đồng xu dùng chung, chỉ cập nhật 1 lần mỗi khung hình
+  const warnCanvas = document.createElement('canvas'); warnCanvas.width = warnCanvas.height = 16; // Khung vẽ nhỏ 16x16 cho dấu chấm than
+  const wctx = warnCanvas.getContext('2d'); wctx.fillStyle = '#e03131'; wctx.fillRect(3, 1, 10, 14); wctx.fillRect(1, 3, 14, 10); wctx.fillStyle = '#ffffff'; wctx.fillRect(7, 3, 2, 7); wctx.fillRect(7, 11, 2, 2); // Vẽ ô đỏ bo góc kiểu pixel và dấu "!" trắng
+  const badgeMats = { coin: new THREE.SpriteMaterial({ map: coinTex, transparent: true, depthWrite: false }), warn: new THREE.SpriteMaterial({ map: pixelTex(warnCanvas), transparent: true, depthWrite: false }) }; // 2 chất liệu dấu báo dùng chung
+  const badges = new Map(); // Dấu báo đang hiện, theo id công trình
+
+  function setBadge(id, kind, pos) { // Hiện (hoặc đổi, hoặc ẩn nếu kind rỗng) dấu báo trên nóc 1 công trình
+    let s = badges.get(id); // Dấu đang có
+    if (!kind) { if (s) { scene.remove(s); badges.delete(id); } return; } // Không cần dấu thì bỏ
+    if (!s) { s = new THREE.Sprite(badgeMats[kind]); s.center.set(0.5, 0); s.renderOrder = 6; scene.add(s); badges.set(id, s); } // Chưa có thì tạo
+    s.material = badgeMats[kind]; s.userData.kind = kind; // Đổi loại dấu
+    const sz = kind === 'coin' ? 1.6 : 0.45; s.scale.set(sz, sz * (kind === 'coin' ? ch / cw : 1), 1); s.position.set(pos.x, pos.y + 0.15, pos.z); // Cỡ và vị trí ngay trên nóc
+  } // Hết hàm dấu báo
+  function clearBadges() { for (const id of [...badges.keys()]) setBadge(id, null); } // Bỏ hết dấu báo (khi vẽ lại toàn bộ)
+
+  function updateBadges(dt) { // Cho đồng xu xoay
+    if (![...badges.values()].some((s) => s.userData.kind === 'coin')) return; // Không có đồng xu nào thì khỏi vẽ
+    coinFx.update(dt); clearFrame(coinFrame); coinFx.draw(coinFrame); composite(coinFrame, coinImg.data, null); coinCtx.putImageData(coinImg, 0, 0); coinTex.needsUpdate = true; // Vẽ khung mới cho ảnh đồng xu dùng chung
+  } // Hết cho xu xoay
+
+  return { spawn, screen, setRain, update(dt) { update(dt); updateBadges(dt); }, setBadge, clearBadges, get count() { return live.length; } }; // Các hàm cho file khác dùng
 } // Hết bộ quản lý hiệu ứng

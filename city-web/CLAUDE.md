@@ -40,6 +40,7 @@ Mỗi checkpoint xong phải: chạy được trên điện thoại, có checkli
 - [ ] CP14 - Đóng gói APK Android bằng Capacitor trên PC, cài vào Poco X7 Pro.
 - [ ] CP15 - 28 công trình chia 4 tab, cấp 6 và 7, 36 nhiệm vụ.
 - [ ] CP16 - Hiệu ứng pixelfx: lửa, khói xây, khói phá, nước dập lửa, nổ khi sập, sét và mưa khi bão, đất nứt, đồng xu, lên cấp, xong nhiệm vụ, pháo giấy.
+- [ ] CP17 - Cao tốc 6 làn và kết nối đường, công trình 1x1 tới 4x4 theo cấp, kho vàng chạm nhận, tính offline, nâng cấp Lv1-5, bán, người xe phản ứng sự kiện.
 
 ## File tham chiếu
 - `GAME_DESIGN.md`: các quyết định thiết kế đã chốt, số liệu, style. Mở lại khi phân vân.

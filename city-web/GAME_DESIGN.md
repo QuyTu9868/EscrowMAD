@@ -13,13 +13,16 @@
 - Nhân vật mẫu đầu tiên: nam, áo sơ mi xanh, quần jean, tóc đen ngắn.
 
 ## Đã chốt
-- Tài nguyên bản 1: 3 loại - dân, tiền, năng lượng.
+- Tài nguyên: dân, vàng, điện. Dân và điện tự tính. Vàng nằm trong kho riêng từng công trình, người chơi chạm để nhận (không có chế độ idle tự cộng). Kho đầy sau thời gian cố định, mỗi loại một khác (quyết 12/2026).
+- Offline vẫn tính giờ sản xuất, tới khi kho đầy (quyết 12/2026).
 - Bản đồ: danh nghĩa 500x500 lưu thưa (chỉ lưu ô có đồ), mở khoá đầu 20x20, trần 100x100, mua từng mảnh 20x20.
-- Kích thước công trình: đường 1x1, nhà 1x1, cửa hàng 2x2, nhà máy điện 3x3.
+- Kích thước công trình: công trình cấp càng cao càng to, càng đắt, càng nhiều vàng, tối đa 4x4. Nhà máy và nhà máy điện giữ cỡ. Nâng cấp Lv1-5 chỉ tăng sản lượng. Bán được 50% vàng đã bỏ ra (quyết 12/2026).
+- Cao tốc 6 làn chạy ngang bản đồ ở mép dưới mảnh đất đầu, cố định. Mọi đường phải nối ra cao tốc mới được tính (quyết 12/2026).
+- Người và xe chỉ trang trí, phản ứng theo sự kiện (cháy, bão, động đất, ăn mừng).
 - Người dân đi loanh quanh: 4-5 model.
 - Save chừa sẵn lớp `cities` để sau thêm thành phố thứ hai.
 - Số loại nhà: chơi tới đâu thêm tới đó. Hiện có 28 công trình chia 4 nhóm (Nhà ở, Kinh doanh, Điện, Công cộng), 7 cấp (xem `src/data/buildings.js`).
-- Nhiệm vụ: chuỗi 36 nhiệm vụ nối tiếp, có thưởng tiền (quyết 12/2026).
+- Nhiệm vụ: chuỗi 38 nhiệm vụ nối tiếp, có thưởng vàng (quyết 12/2026).
 - Hiệu ứng: dùng thư viện pixelfx (github.com/patch-gg/pixelfx, MIT) theo yêu cầu người làm (12/2026). Hiệu ứng pixel art đặt trong cảnh 3D low-poly. Chữ trên bảng hiệu ứng viết không dấu vì font pixel không có dấu.
 - Thảm hoạ (quyết 12/2026, người làm yêu cầu): cháy nhà, bão, động đất. Từ cấp 2, 3 tới 6 phút 1 lần, có nút Bật/Tắt. Trạm cứu hoả tự dập lửa trong bán kính 10 ô.
 - Đóng gói app Android: dùng Capacitor, build trên PC (cách B, quyết 12/2026).
