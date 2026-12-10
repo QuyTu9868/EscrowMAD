@@ -1,46 +1,116 @@
-// File code chính của game: dựng cảnh 3D trống cho CP0
-import * as THREE from 'three'; // Nạp thư viện Three.js để vẽ 3D
+// File chính: tạo cảnh 3D, nối các phần (luật, vẽ, camera, người xe, giao diện, save) và chạy vòng lặp game
+import * as THREE from 'three'; // Thư viện vẽ 3D
+import { createCity, toData, tick, newCityData, isOwned, footprintStart, checkPlace, placeBuilding, placeRoadLine, removeAt, buildingAt, refreshFacing, hasRoad, getDef, checkBuyPlot, buyPlot, plotPrice, CAP_START, PLOT, key } from './state.js'; // Luật thành phố
+import { createWorld, worldToTile, tileToWorld } from './world.js'; // Phần vẽ thế giới
+import { createCameraControls } from './camera.js'; // Camera cảm ứng
+import { createAgents } from './agents.js'; // Người và xe
+import { createUI } from './ui.js'; // Giao diện
+import { loadSave, newSave, writeSave } from './save.js'; // Lưu và tải
+import { BUILDINGS } from './data/buildings.js'; // Danh sách công trình
 
-const scene = new THREE.Scene(); // Tạo "sân khấu" chứa mọi thứ trong game
-scene.background = new THREE.Color('#9fd3e8'); // Màu trời xanh nhạt, màu trơn đúng style phẳng
+const scene = new THREE.Scene(); // Sân khấu chứa mọi thứ
+scene.background = new THREE.Color('#9fd3e8'); // Màu trời xanh nhạt
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 800); // Camera góc nhìn 40 độ, thấy từ 1 tới 800 đơn vị
+const renderer = new THREE.WebGLRenderer({ antialias: true }); // Máy vẽ dùng card đồ hoạ, làm mịn cạnh
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Nét tối đa gấp 2 để đỡ nóng máy
+renderer.setSize(window.innerWidth, window.innerHeight); // To bằng màn hình
+document.body.prepend(renderer.domElement); // Gắn khung vẽ vào đầu trang (giao diện nằm đè lên trên)
+const sun = new THREE.DirectionalLight('#ffffff', 2.0); sun.position.set(12, 20, 6); scene.add(sun); // Đèn mặt trời chiếu chéo
+scene.add(new THREE.HemisphereLight('#ffffff', '#6b8f5a', 1.3)); // Ánh sáng nền để mặt khuất không bị đen
 
-const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 500); // Tạo camera: góc nhìn 40 độ, tỉ lệ theo màn hình, thấy từ 0.1 tới 500 đơn vị
-camera.position.set(0, 18, 22); // Đặt camera ở trên cao và lùi về sau, để nhìn nghiêng xuống
-camera.lookAt(0, 0, 0); // Cho camera nhìn vào giữa bãi đất
+const loaded = loadSave(); // Đọc save cũ (null nếu chưa có)
+const save = loaded || newSave(); // Chưa có save thì tạo mới
+let city = createCity(save.cities[save.currentCity]); // Dựng thành phố đang chơi
+const world = createWorld(scene); world.rebuildAll(city); // Vẽ thế giới
+const agents = createAgents(scene); // Tạo người và xe
+const controls = createCameraControls(camera, renderer.domElement, () => world.ownedBounds(city), onTap); // Tạo camera, báo hàm onTap khi chạm ô
+const startCenter = () => tileToWorld(CAP_START + 2 * PLOT + PLOT / 2, CAP_START + 2 * PLOT + PLOT / 2); // Tâm mảnh đất ban đầu
+controls.reset(startCenter().x - 0.5, startCenter().z - 0.5); // Đưa camera về giữa mảnh đất ban đầu
 
-const renderer = new THREE.WebGLRenderer({ antialias: true }); // Tạo "máy vẽ" dùng card đồ hoạ, bật làm mịn cạnh
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Vẽ nét theo màn hình điện thoại nhưng tối đa gấp 2 để đỡ nóng máy
-renderer.setSize(window.innerWidth, window.innerHeight); // Khung vẽ to bằng màn hình
-document.body.appendChild(renderer.domElement); // Gắn khung vẽ vào trang web
+let tool = 'look', roadStart = null; // Công cụ đang chọn, điểm đầu khi làm đường
+const ui = createUI({ onTool: selectTool, onSave: () => ui.say(saveNow() ? 'Đã lưu' : 'Không lưu được: trình duyệt chặn bộ nhớ'), onNew: () => ui.confirm('Xoá thành phố hiện tại và chơi lại từ đầu?', newGame) }); // Tạo giao diện và nối các nút
+ui.renderToolbar(city, tool); ui.updateHud(city); // Vẽ thanh công cụ và tài nguyên lần đầu
+if (!loaded) ui.say('Mẹo: chọn Đường để làm đường trước, rồi đặt Nhà xanh sát đường để có dân', 6000); // Lần đầu chơi thì gợi ý cách bắt đầu
 
-const sun = new THREE.DirectionalLight('#ffffff', 2.2); // Đèn giống ánh mặt trời, chiếu song song
-sun.position.set(10, 20, 8); // Đặt mặt trời chếch phía trên bên phải
-scene.add(sun); // Thêm mặt trời vào sân khấu
-scene.add(new THREE.HemisphereLight('#ffffff', '#6b8f5a', 1.2)); // Ánh sáng nền: trên trắng, dưới xanh cỏ, để mặt khuất không bị đen
+function selectTool(id, locked) { // Khi bấm 1 nút công cụ
+  if (locked) { ui.say(getDef(id).name + ' mở khoá ở cấp ' + getDef(id).unlockLevel); return; } // Nút chưa mở thì chỉ báo
+  tool = id; roadStart = null; world.hideMarker(); ui.renderToolbar(city, tool); // Đổi công cụ, huỷ điểm đầu đường đang chọn dở
+  const hints = { look: 'Chạm 1 ô để xem', road: 'Chạm ô đầu, rồi chạm ô cuối để làm đường', bulldoze: 'Chạm công trình hoặc đường để xoá', land: 'Chạm mảnh đất xám sát đất của bạn để mua (giá ' + plotPrice(city) + ')' }; // Lời hướng dẫn cho từng công cụ
+  ui.say(hints[id] || 'Chạm ô để đặt ' + getDef(id).name); // Hiện hướng dẫn
+} // Hết chọn công cụ
 
-const ground = new THREE.Mesh( // Tạo bãi đất (một tấm phẳng)
-  new THREE.PlaneGeometry(20, 20), // Hình vuông 20x20 đơn vị, sau này mỗi đơn vị là 1 ô
-  new THREE.MeshLambertMaterial({ color: '#8cc56d' }) // Chất liệu đơn giản màu xanh cỏ, không bóng, hợp style phẳng
-); // Xong bãi đất
-ground.rotation.x = -Math.PI / 2; // Xoay tấm phẳng nằm ngang xuống đất (mặc định nó đứng thẳng)
-scene.add(ground); // Thêm bãi đất vào sân khấu
+function onRoadsChanged(keys) { // Sau khi đường thay đổi
+  world.refreshRoads(city, keys); // Vẽ lại đường cho tự nối
+  for (const b of refreshFacing(city)) world.setRotation(b); // Quay lại mặt tiền nhà cho hướng ra đường
+} // Hết xử lý đường đổi
 
-const marker = new THREE.Mesh( // Tạo một khối hộp nhỏ làm mốc để thấy rõ đây là 3D (sẽ bỏ ở CP1)
-  new THREE.BoxGeometry(1, 1, 1), // Hộp 1x1x1, đúng cỡ 1 ô
-  new THREE.MeshLambertMaterial({ color: '#f2b544' }) // Màu vàng cam trơn
-); // Xong khối mốc
-marker.position.y = 0.5; // Nhấc hộp lên nửa đơn vị để nó đứng trên mặt đất chứ không chìm
-scene.add(marker); // Thêm khối mốc vào sân khấu
+function onTap(cx, cy) { // Khi người chơi chạm nhẹ 1 điểm trên màn hình
+  const p = controls.groundAt(cx, cy); if (!p) return; // Tìm điểm trên mặt đất, chạm trời thì bỏ qua
+  const { x, z } = worldToTile(p); // Đổi ra toạ độ ô
+  console.log('Chạm ô', x, z); // In toạ độ ô ra console để kiểm tra
+  tapTile(x, z); // Xử lý theo công cụ đang chọn
+} // Hết xử lý chạm
 
-function onResize() { // Hàm chạy mỗi khi màn hình đổi cỡ hoặc xoay ngang/dọc
-  camera.aspect = window.innerWidth / window.innerHeight; // Cập nhật tỉ lệ khung hình cho camera
-  camera.updateProjectionMatrix(); // Báo camera tính lại cách nhìn theo tỉ lệ mới
-  renderer.setSize(window.innerWidth, window.innerHeight); // Đổi cỡ khung vẽ cho khớp màn hình
-} // Hết hàm đổi cỡ
-window.addEventListener('resize', onResize); // Gọi hàm trên mỗi khi màn hình đổi cỡ
+function tapTile(x, z) { // Làm việc của công cụ hiện tại tại ô (x, z)
+  if (tool === 'look') { // Công cụ Xem
+    world.showHighlight(x, z, 1, '#ffffff'); // Làm sáng ô vừa chạm
+    const b = buildingAt(city, x, z); // Có công trình ở đây không
+    if (b) ui.say(b.def.name + (b.def.residents ? ': ' + b.people + '/' + b.def.residents + ' dân' : '') + (hasRoad(city, b) ? '' : ', CHƯA có đường'), 3000); // Báo tên, số dân, có đường không
+    else ui.say('Ô (' + x + ', ' + z + ')' + (city.roads.has(key(x, z)) ? ': đường' : isOwned(city, x, z) ? ': trống' : ': chưa mua đất')); // Báo toạ độ và trạng thái ô
+  } else if (tool === 'road') { // Công cụ Đường
+    if (!roadStart) { // Chưa có điểm đầu
+      if (!isOwned(city, x, z)) { ui.say('Ô này chưa mua đất'); return; } // Không cho bắt đầu ở đất chưa mua
+      roadStart = { x, z }; world.showMarker(x, z); world.showHighlight(x, z, 1, '#ffd60a'); ui.say('Giờ chạm ô cuối (chạm lại ô này để làm 1 ô)'); // Ghi điểm đầu và đánh dấu vàng
+    } else { // Đã có điểm đầu
+      const r = placeRoadLine(city, roadStart.x, roadStart.z, x, z); // Làm đường từ điểm đầu tới ô này
+      roadStart = null; world.hideMarker(); world.showHighlight(x, z, 1, r.reason ? '#ff595e' : '#8ac926'); // Xoá điểm đầu, ô sáng xanh nếu ổn, đỏ nếu bị dừng
+      if (r.added.length) onRoadsChanged(r.added); // Có ô mới thì vẽ lại
+      ui.say((r.added.length ? 'Đã làm ' + r.added.length + ' ô đường' : 'Không làm thêm ô nào') + (r.reason ? '. ' + r.reason : '')); // Báo kết quả
+    } // Hết phần làm đường
+  } else if (tool === 'bulldoze') { // Công cụ Xoá
+    const r = removeAt(city, x, z); world.showHighlight(x, z, 1, '#ff595e'); // Xoá và làm sáng đỏ ô đó
+    if (r.road) onRoadsChanged([r.road]); // Xoá đường thì vẽ lại đường quanh đó
+    if (r.building) { world.removeBuilding(r.building); ui.say('Đã xoá ' + r.building.def.name); } // Xoá nhà thì bỏ model
+    if (r.reason) ui.say(r.reason); // Ô trống thì báo
+  } else if (tool === 'land') { // Công cụ Mua đất
+    const px = Math.floor((x - CAP_START) / PLOT), pz = Math.floor((z - CAP_START) / PLOT); // Mảnh đất chứa ô vừa chạm
+    const reason = checkBuyPlot(city, px, pz); if (reason) { ui.say(reason); return; } // Không mua được thì báo lý do
+    world.showHighlight(CAP_START + px * PLOT, CAP_START + pz * PLOT, PLOT, '#ffd60a'); // Làm sáng cả mảnh đất
+    ui.confirm('Mua mảnh đất 20x20 này với giá ' + plotPrice(city) + ' tiền?', () => { const err = buyPlot(city, px, pz); if (err) ui.say(err); else { world.rebuildPlots(city); ui.say('Đã mua đất mới'); } }); // Hỏi lại rồi mới mua
+  } else { // Còn lại là công cụ đặt công trình
+    const def = getDef(tool), s = footprintStart(def, x, z), reason = checkPlace(city, def, s.x, s.z); // Loại công trình, góc đặt, kiểm tra luật
+    world.showHighlight(s.x, s.z, def.size, reason ? '#ff595e' : '#8ac926'); // Làm sáng vùng sẽ chiếm: đỏ nếu không được, xanh nếu được
+    if (reason) { ui.say(reason); return; } // Không được thì báo lý do
+    const r = placeBuilding(city, tool, s.x, s.z); world.addBuilding(r.building); // Đặt và vẽ công trình
+    ui.say('Đã đặt ' + def.name + (hasRoad(city, r.building) ? '' : '. Cần đường sát bên mới hoạt động')); // Báo kết quả, nhắc làm đường
+  } // Hết phân loại công cụ
+  ui.updateHud(city); // Cập nhật số liệu ngay
+} // Hết xử lý ô
 
-function loop() { // Hàm vẽ lại cảnh liên tục, khoảng 60 lần mỗi giây
-  renderer.render(scene, camera); // Vẽ sân khấu nhìn từ camera lên màn hình
-  requestAnimationFrame(loop); // Hẹn trình duyệt gọi lại hàm này ở khung hình tiếp theo
-} // Hết vòng lặp vẽ
-loop(); // Bắt đầu vòng lặp vẽ
+function saveNow() { save.cities[save.currentCity] = toData(city); return writeSave(save); } // Lưu thành phố hiện tại vào save
+
+function newGame() { // Chơi lại từ đầu
+  save.cities[save.currentCity] = newCityData(city.name); city = createCity(save.cities[save.currentCity]); // Tạo thành phố mới
+  agents.reset(); world.rebuildAll(city); world.hideMarker(); roadStart = null; // Xoá người xe, vẽ lại
+  controls.reset(startCenter().x - 0.5, startCenter().z - 0.5); ui.renderToolbar(city, tool); saveNow(); ui.say('Đã bắt đầu ván mới'); // Đưa camera về giữa, lưu ngay
+} // Hết ván mới
+
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); }); // Đổi cỡ màn hình thì vẽ lại cho khớp
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); }); // Rời khỏi trang (chuyển app) thì tự lưu
+
+const clock = new THREE.Clock(); let hudTimer = 0, saveTimer = 0; // Đồng hồ đo thời gian giữa các khung hình, hẹn giờ cập nhật số liệu và tự lưu
+function loop() { // Vòng lặp game, chạy khoảng 60 lần mỗi giây
+  const dt = Math.min(clock.getDelta(), 0.1); // Số giây từ khung trước (tối đa 0,1 để không nhảy cóc khi máy lag)
+  for (const ev of tick(city, dt)) if (ev.type === 'levelUp') { // Chạy kinh tế, có lên cấp thì báo
+    const unlocked = BUILDINGS.filter((d) => d.unlockLevel === ev.level).map((d) => d.name).join(', '); // Tên công trình vừa mở khoá
+    ui.say('Lên cấp ' + ev.level + '!' + (unlocked ? ' Mở khoá: ' + unlocked : ''), 4000); ui.renderToolbar(city, tool); // Báo và vẽ lại nút
+  } // Hết xử lý sự kiện
+  agents.update(city, dt); // Cho người đi, xe chạy
+  if ((hudTimer += dt) > 0.25) { hudTimer = 0; ui.updateHud(city); } // 4 lần mỗi giây cập nhật số liệu
+  if ((saveTimer += dt) > 15) { saveTimer = 0; saveNow(); } // 15 giây tự lưu 1 lần
+  renderer.render(scene, camera); // Vẽ cảnh
+  requestAnimationFrame(loop); // Hẹn khung hình tiếp theo
+} // Hết vòng lặp
+loop(); // Bắt đầu chạy
+
+window.game = { get city() { return city; }, tapTile, selectTool, controls, agents, saveNow }; // Mở cửa cho công cụ test tự động điều khiển game

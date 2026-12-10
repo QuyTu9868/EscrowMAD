@@ -1,16 +1,32 @@
 <!DOCTYPE html>
 <!-- Trang web gốc của game, trình duyệt mở file này đầu tiên -->
-<html lang="vi"> <!-- Báo cho trình duyệt biết trang viết bằng tiếng Việt -->
-<head> <!-- Phần thông tin của trang, không hiện ra màn hình -->
-  <meta charset="UTF-8" /> <!-- Dùng bảng mã UTF-8 để hiện đúng chữ tiếng Việt có dấu -->
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" /> <!-- Vừa khít màn hình điện thoại, chặn trình duyệt tự phóng to khi chụm 2 ngón -->
-  <title>Thành phố nhỏ</title> <!-- Tên hiện trên tab trình duyệt -->
-  <meta name="claude:search" content="Bản thử đầu tiên của game xây thành phố 3D trên trình duyệt điện thoại. Hiện một bãi cỏ phẳng màu xanh dưới camera nhìn nghiêng, kiểu low-poly màu trơn. Dùng để kiểm tra cảnh 3D chạy được và màn hình ngang." /> <!-- Mô tả ngắn để tìm trang -->
-  <link rel="stylesheet" href="./src/style.css" /> <!-- Nạp file trang trí (màu, kích thước) -->
+<html lang="vi"> <!-- Trang viết bằng tiếng Việt -->
+<head> <!-- Phần thông tin, không hiện ra màn hình -->
+  <meta charset="UTF-8" /> <!-- Bảng mã UTF-8 để hiện đúng chữ có dấu -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" /> <!-- Vừa khít màn hình điện thoại, chặn trình duyệt tự phóng to -->
+  <title>Thành phố nhỏ</title> <!-- Tên trên tab trình duyệt -->
+  <meta name="claude:search" content="Game xây thành phố 3D low-poly chơi trên trình duyệt điện thoại, màn hình ngang. Người chơi làm đường, đặt nhà, cửa hàng, nhà máy điện, mua thêm đất, lên cấp để mở khoá công trình mới. Có người đi bộ và xe chạy trên đường, kiểu city builder giống SimCity thu nhỏ." /> <!-- Mô tả ngắn để tìm trang -->
+  <link rel="stylesheet" href="./src/style.css" /> <!-- Nạp file trang trí -->
 </head> <!-- Hết phần thông tin -->
 <body> <!-- Phần hiện ra màn hình -->
-  <div id="rotate-hint">Xoay ngang điện thoại để chơi</div> <!-- Lời nhắc, chỉ hiện khi điện thoại đang để dọc -->
-  <div id="info">CP0 - cảnh 3D trống</div> <!-- Dòng chữ nhỏ góc màn hình cho biết đang ở checkpoint nào -->
-  <script type="module" src="./src/main.js"></script> <!-- Chạy file code chính của game -->
+  <div id="hud"> <!-- Thanh tài nguyên phía trên -->
+    <span id="hud-pop"></span> <!-- Số dân -->
+    <span id="hud-money"></span> <!-- Số tiền -->
+    <span id="hud-energy"></span> <!-- Điện -->
+    <span id="hud-level"></span> <!-- Cấp thành phố -->
+    <span class="spacer"></span> <!-- Khoảng trống đẩy các nút sang phải -->
+    <button id="btn-full">Toàn màn hình</button> <!-- Nút toàn màn hình -->
+    <button id="btn-save">Lưu</button> <!-- Nút lưu -->
+    <button id="btn-new">Ván mới</button> <!-- Nút chơi lại -->
+  </div> <!-- Hết thanh tài nguyên -->
+  <div id="toolbar"></div> <!-- Thanh công cụ phía dưới, nút được tạo bằng code -->
+  <div id="toast"></div> <!-- Ô thông báo ngắn -->
+  <div id="dialog" hidden> <!-- Hộp hỏi xác nhận, ban đầu ẩn -->
+    <p id="dialog-text"></p> <!-- Câu hỏi -->
+    <button id="dialog-yes">Đồng ý</button> <!-- Nút đồng ý -->
+    <button id="dialog-no">Huỷ</button> <!-- Nút huỷ -->
+  </div> <!-- Hết hộp hỏi -->
+  <div id="rotate-hint">Xoay ngang điện thoại để chơi</div> <!-- Lời nhắc khi điện thoại đang dọc -->
+  <script type="module" src="./src/main.js"></script> <!-- Chạy code chính -->
 </body> <!-- Hết phần hiện ra màn hình -->
 </html> <!-- Hết trang -->

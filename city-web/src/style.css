@@ -1,44 +1,32 @@
-/* File trang trí: màu sắc, vị trí, kích thước các phần trên trang */
-html, body { /* Áp dụng cho toàn bộ trang */
-  margin: 0; /* Bỏ khoảng trắng mặc định quanh mép */
-  height: 100%; /* Trang cao bằng đúng màn hình */
-  overflow: hidden; /* Không cho cuộn trang, vì game chiếm trọn màn hình */
-  background: #9fd3e8; /* Màu nền xanh trời, hiện ra trong lúc game đang tải */
-  touch-action: none; /* Tắt cử chỉ mặc định của trình duyệt (cuộn, phóng to) để game tự xử lý ngón tay */
-  user-select: none; /* Không cho bôi đen chữ khi chạm giữ */
-  -webkit-user-select: none; /* Như dòng trên, cho trình duyệt Safari và Chrome cũ */
-  font-family: system-ui, sans-serif; /* Dùng font có sẵn của máy cho nhẹ */
-} /* Hết phần toàn trang */
+/* File trang trí: màu, vị trí, kích thước các phần giao diện */
+html, body { margin: 0; height: 100%; overflow: hidden; } /* Bỏ lề, trang cao bằng màn hình, không cuộn */
+body { background: #9fd3e8; font: 14px/1.3 system-ui, sans-serif; color: #1f2d24; touch-action: none; user-select: none; -webkit-user-select: none; } /* Nền trời, font có sẵn của máy, tắt cử chỉ và bôi đen mặc định */
+canvas { display: block; width: 100vw; height: 100vh; } /* Khung vẽ 3D phủ kín màn hình */
+button { font: inherit; color: inherit; cursor: pointer; } /* Nút dùng cùng font với trang */
 
-canvas { /* Khung vẽ 3D mà Three.js tạo ra */
-  display: block; /* Tránh khe hở nhỏ phía dưới khung vẽ */
-  width: 100vw; /* Rộng bằng màn hình */
-  height: 100vh; /* Cao bằng màn hình */
-} /* Hết phần khung vẽ */
+#hud { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 6px; padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); } /* Thanh tài nguyên nằm trên cùng, các ô xếp ngang */
+#hud span:not(.spacer) { background: #ffffffe6; border-radius: 8px; padding: 6px 10px; font-weight: 600; white-space: nowrap; } /* Mỗi chỉ số là 1 ô trắng bo góc, không xuống dòng */
+#hud span.warn { background: #ffd6d6; color: #a4161a; } /* Thiếu điện thì ô đỏ */
+#hud .spacer { flex: 1; } /* Khoảng trống co giãn */
+#hud button { background: #2f5d46; color: #fff; border: 0; border-radius: 8px; min-height: 36px; padding: 0 12px; white-space: nowrap; } /* Nút xanh đậm chữ trắng */
 
-#info { /* Dòng chữ nhỏ ở góc */
-  position: fixed; /* Đứng yên một chỗ trên màn hình */
-  left: 12px; /* Cách mép trái 12 điểm ảnh */
-  top: 10px; /* Cách mép trên 10 điểm ảnh */
-  color: #1f3b2c; /* Chữ màu xanh rêu đậm cho dễ đọc trên nền cỏ */
-  font-size: 13px; /* Chữ nhỏ */
-  pointer-events: none; /* Chạm vào chữ thì xuyên qua xuống game */
-} /* Hết phần dòng chữ */
+#toolbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 6px; overflow-x: auto; padding: 6px max(8px, env(safe-area-inset-left)); background: #2f5d46e6; } /* Thanh công cụ dưới cùng, nhiều nút thì vuốt ngang */
+.tool { flex: none; position: relative; min-width: 78px; min-height: 52px; border: 2px solid transparent; border-radius: 10px; background: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 8px; } /* Mỗi nút công cụ là 1 ô trắng to dễ bấm */
+.tool b { font-size: 13px; white-space: nowrap; } /* Tên công cụ */
+.tool small { font-size: 11px; color: #5c6b62; white-space: nowrap; } /* Giá hoặc ghi chú nhỏ */
+.tool i { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 3px; border-radius: 2px; } /* Vạch màu nhỏ ở đáy nút cho biết màu công trình */
+.tool.active { border-color: #ffd60a; background: #fff8d6; } /* Nút đang chọn có viền vàng */
+.tool.locked { opacity: 0.5; } /* Nút chưa mở khoá thì mờ đi */
 
-#rotate-hint { /* Lời nhắc xoay ngang */
-  display: none; /* Mặc định ẩn */
-  position: fixed; /* Phủ lên trên game */
-  inset: 0; /* Phủ kín cả màn hình */
-  z-index: 10; /* Nằm trên cùng, che khung vẽ 3D */
-  background: #2f5d46; /* Nền xanh lá đậm, màu trơn */
-  color: #ffffff; /* Chữ trắng */
-  font-size: 20px; /* Chữ to dễ đọc */
-  align-items: center; /* Căn giữa theo chiều dọc */
-  justify-content: center; /* Căn giữa theo chiều ngang */
-  text-align: center; /* Chữ căn giữa */
-  padding: 24px; /* Chừa lề để chữ không sát mép */
-} /* Hết phần lời nhắc */
+#toast { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); background: #1f2d24ee; color: #fff; padding: 8px 14px; border-radius: 10px; max-width: 80vw; text-align: center; opacity: 0; transition: opacity 0.2s; pointer-events: none; } /* Thông báo ở giữa phía trên, mặc định ẩn */
+#toast.show { opacity: 1; } /* Có thông báo thì hiện */
 
-@media (orientation: portrait) { /* Chỉ áp dụng khi màn hình đang dọc */
-  #rotate-hint { display: flex; } /* Hiện lời nhắc xoay ngang */
-} /* Hết phần màn hình dọc */
+#dialog { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: 0 8px 30px #0004; text-align: center; z-index: 5; } /* Hộp hỏi nằm giữa màn hình */
+#dialog[hidden] { display: none; } /* Ẩn hộp khi không dùng */
+#dialog p { margin: 0 0 12px; font-size: 16px; } /* Câu hỏi */
+#dialog button { min-width: 100px; min-height: 44px; margin: 0 4px; border: 0; border-radius: 10px; background: #e9ecef; } /* Nút trong hộp hỏi */
+#dialog-yes { background: #2f5d46 !important; color: #fff; } /* Nút Đồng ý màu xanh đậm */
+
+#rotate-hint { display: none; position: fixed; inset: 0; z-index: 10; background: #2f5d46; color: #fff; font-size: 20px; align-items: center; justify-content: center; text-align: center; padding: 24px; } /* Lời nhắc xoay ngang phủ kín màn hình, mặc định ẩn */
+@media (orientation: portrait) { #rotate-hint { display: flex; } } /* Màn hình dọc thì hiện lời nhắc */
+@media (max-height: 380px) { #hud span:not(.spacer) { padding: 4px 8px; font-size: 13px; } .tool { min-height: 46px; } } /* Màn hình thấp thì thu nhỏ một chút */
