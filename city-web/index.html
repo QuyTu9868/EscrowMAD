@@ -10,40 +10,51 @@
 </head> <!-- Hết phần thông tin -->
 <body> <!-- Phần hiện ra màn hình -->
   <canvas id="fx-overlay"></canvas> <!-- Khung hiệu ứng pixel phủ màn hình (mưa, lên cấp...) -->
-  <div id="hud"> <!-- Thanh tài nguyên phía trên -->
-    <span id="hud-pop"></span> <!-- Số dân -->
-    <span id="hud-money"></span> <!-- Số vàng và vàng mỗi giờ -->
-    <span id="hud-energy"></span> <!-- Điện -->
-    <span id="hud-level"></span> <!-- Cấp thành phố -->
-    <span class="spacer"></span> <!-- Khoảng trống đẩy các nút sang phải -->
-    <button id="btn-daily" title="Nhiệm vụ hằng ngày"></button> <!-- Nút mở nhiệm vụ hằng ngày -->
-    <button id="btn-menu" title="Menu"></button> <!-- Nút mở menu -->
-  </div> <!-- Hết thanh tài nguyên -->
-  <div id="menu" hidden> <!-- Menu các nút phụ, ban đầu ẩn -->
+  <div id="hud"> <!-- Hàng trên cùng -->
+    <div id="hud-level" class="lvl"><div class="ring"><b id="lvl-num"></b></div><div class="lvltxt"><span id="city-name"></span><i><em id="lvl-bar"></em></i></div></div> <!-- Huy hiệu cấp, tên thành phố, thanh tiến độ lên cấp -->
+    <div class="res"> <!-- Các ô tài nguyên ở giữa -->
+      <span id="hud-pop" class="pill"></span> <!-- Số dân -->
+      <span id="hud-money" class="pill"></span> <!-- Số vàng và vàng mỗi giờ -->
+      <span id="hud-energy" class="pill"></span> <!-- Điện -->
+    </div> <!-- Hết ô tài nguyên -->
+    <div class="corner"> <!-- Nút tròn góc phải -->
+      <button id="btn-daily" class="rb" title="Nhiệm vụ hằng ngày"></button> <!-- Nút mở nhiệm vụ hằng ngày -->
+      <button id="btn-menu" class="rb" title="Menu"></button> <!-- Nút mở menu -->
+    </div> <!-- Hết nút góc phải -->
+  </div> <!-- Hết hàng trên cùng -->
+  <div id="fps" hidden></div> <!-- Số khung hình mỗi giây (bật trong menu) -->
+  <div id="menu" class="panel" hidden> <!-- Menu các nút phụ, ban đầu ẩn -->
     <button id="btn-city" data-icon="city"></button> <!-- Mua hoặc chuyển thành phố -->
     <button id="btn-disaster" data-icon="disaster"></button> <!-- Nút bật tắt thảm hoạ và trộm -->
-    <button id="btn-sound" data-icon="sound"></button> <!-- Nút bật tắt tiếng -->
+    <button id="btn-settings" data-icon="menu">Cài đặt</button> <!-- Mở bảng cài đặt -->
     <button id="btn-full" data-icon="full">Toàn màn hình</button> <!-- Nút toàn màn hình -->
     <button id="btn-tutor" data-icon="help">Xem lại hướng dẫn</button> <!-- Chạy lại hướng dẫn chơi -->
     <button id="btn-save" data-icon="save">Lưu</button> <!-- Nút lưu -->
     <button id="btn-new" data-icon="newgame">Ván mới</button> <!-- Nút chơi lại -->
   </div> <!-- Hết menu -->
-  <div id="daily" hidden></div> <!-- Bảng nhiệm vụ hằng ngày, nội dung tạo bằng code -->
+  <div id="settings" class="panel" hidden></div> <!-- Bảng cài đặt: FPS, đồ hoạ, khử răng cưa, âm thanh; nội dung tạo bằng code -->
+  <div id="daily" class="panel" hidden></div> <!-- Bảng nhiệm vụ hằng ngày, nội dung tạo bằng code -->
   <div id="tutor" hidden><p id="tutor-text"></p><button id="tutor-next">Tiếp</button><button id="tutor-skip">Bỏ qua</button></div> <!-- Bong bóng hướng dẫn chơi -->
-  <div id="mission"></div> <!-- Ô nhiệm vụ dưới thanh tài nguyên -->
-  <div id="toolbar"></div> <!-- Thanh công cụ phía dưới, nút được tạo bằng code -->
+  <div id="mission"></div> <!-- Thẻ nhiệm vụ ở góc trái -->
+  <div id="tools"></div> <!-- Cột nút công cụ tròn bên trái (Xem, Đường, Bán, Mua đất, Xây) -->
+  <div id="drawer"><div id="tabs"></div><div id="cards"></div></div> <!-- Ngăn xây dựng: tab nhóm dọc và hàng thẻ công trình -->
   <div id="toast"></div> <!-- Ô thông báo ngắn -->
-  <div id="dialog" hidden> <!-- Hộp hỏi xác nhận, ban đầu ẩn -->
+  <div id="dialog" class="panel" hidden> <!-- Hộp hỏi xác nhận, ban đầu ẩn -->
     <p id="dialog-text"></p> <!-- Câu hỏi -->
     <button id="dialog-yes">Đồng ý</button> <!-- Nút đồng ý -->
     <button id="dialog-no">Huỷ</button> <!-- Nút huỷ -->
   </div> <!-- Hết hộp hỏi -->
-  <div id="info" hidden> <!-- Bảng thông tin công trình đang chọn, ban đầu ẩn -->
+  <div id="info" class="panel" hidden> <!-- Bảng thông tin công trình đang chọn, ban đầu ẩn -->
     <div id="info-text"></div> <!-- Tên, Lv, sản lượng, kho vàng -->
     <button id="info-upgrade"></button> <!-- Nút nâng cấp -->
     <button id="info-sell"></button> <!-- Nút bán -->
     <button id="info-close" title="Đóng"></button> <!-- Nút đóng bảng -->
   </div> <!-- Hết bảng thông tin -->
+  <div id="title"> <!-- Màn hình chính khi vào game (nền là bản đồ thật nhìn từ trên cao) -->
+    <div class="logo"><img id="title-pic" alt=""><h1>Thành phố<br>nhỏ</h1></div> <!-- Biểu tượng và tên game -->
+    <div id="title-feats"></div> <!-- Các hình điểm nổi bật, tạo bằng code -->
+    <button id="btn-play"></button> <!-- Nút Chơi -->
+  </div> <!-- Hết màn hình chính -->
   <div id="rotate-hint">Xoay ngang điện thoại để chơi</div> <!-- Lời nhắc khi điện thoại đang dọc -->
   <script type="module" src="./src/main.js"></script> <!-- Chạy code chính -->
 </body> <!-- Hết phần hiện ra màn hình -->

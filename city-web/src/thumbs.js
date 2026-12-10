@@ -3,7 +3,7 @@ import * as THREE from 'three'; // Thư viện vẽ 3D
 import { makeBuildingMesh, makeRoadMesh, makeCar } from './models.js'; // Các hàm dựng model của game
 import { getDef } from './state.js'; // Lấy dữ liệu công trình theo id
 
-const SIZE = 160; // Ảnh vuông 160x160 pixel (nút hiện khoảng 46 pixel, điện thoại màn nét gấp 3 vẫn sắc)
+const SIZE = 192; // Ảnh vuông 192x192 pixel (thẻ hiện khoảng 62 pixel, điện thoại màn nét gấp 3 vẫn sắc)
 const cache = new Map(); // Ảnh đã chụp, theo tên
 const lambert = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true }); // Chất liệu màu trơn giống trong game
 

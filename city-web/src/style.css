@@ -1,88 +1,156 @@
-/* File trang trí: màu, vị trí, kích thước các phần giao diện */
+/* File trang trí kiểu "Đồ chơi": viền đậm, bóng đổ đặc, màu tươi, chữ tròn Baloo 2 */
+:root { --ink: #2b2d42; --gold: linear-gradient(#ffe066, #fcc419); } /* Màu viền chung và màu vàng nổi bật dùng nhiều chỗ */
+* { box-sizing: border-box; } /* Kích thước tính cả viền cho dễ canh */
 html, body { margin: 0; height: 100%; overflow: hidden; } /* Bỏ lề, trang cao bằng màn hình, không cuộn */
-body { background: #9fd3e8; font: 14px/1.3 system-ui, sans-serif; color: #1f2d24; touch-action: none; user-select: none; -webkit-user-select: none; } /* Nền trời, font có sẵn của máy, tắt cử chỉ và bôi đen mặc định */
+body { background: #9fd3e8; font: 700 14px/1.25 'Baloo 2', system-ui, sans-serif; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; } /* Nền trời, chữ tròn đậm, tắt cử chỉ và bôi đen mặc định */
 canvas { display: block; width: 100vw; height: 100vh; } /* Khung vẽ 3D phủ kín màn hình */
-button { font: inherit; color: inherit; cursor: pointer; } /* Nút dùng cùng font với trang */
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; } /* Nút dùng cùng font, không chớp xanh khi chạm */
+[hidden] { display: none !important; } /* Phần tử bị ẩn thì không hiện */
+.ico { width: 22px; height: 22px; flex: none; vertical-align: middle; } /* Biểu tượng cỡ chuẩn */
+#fx-overlay { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; pointer-events: none; display: none; } /* Khung hiệu ứng pixel phủ màn hình, chạm xuyên qua */
+.outline { color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; } /* Chữ trắng viền đen kiểu game */
 
-#hud { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 6px; padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); } /* Thanh tài nguyên nằm trên cùng, các ô xếp ngang */
-#hud span:not(.spacer) { background: #ffffffe6; border-radius: 8px; padding: 6px 10px; font-weight: 600; white-space: nowrap; } /* Mỗi chỉ số là 1 ô trắng bo góc, không xuống dòng */
-#hud span.warn { background: #ffd6d6; color: #a4161a; } /* Thiếu điện thì ô đỏ */
-#hud .spacer { flex: 1; } /* Khoảng trống co giãn */
-#hud button { background: #2f5d46; color: #fff; border: 0; border-radius: 8px; min-height: 36px; padding: 0 12px; white-space: nowrap; } /* Nút xanh đậm chữ trắng */
+/* Hàng trên cùng */
+#hud { position: fixed; top: 6px; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 10px; pointer-events: none; } /* Hàng trên: cấp bên trái, tài nguyên giữa, nút bên phải */
+#hud > * { pointer-events: auto; } /* Chỉ các ô con mới bắt chạm, khoảng trống thì chạm xuyên xuống bản đồ */
+.lvl { display: flex; align-items: center; gap: 6px; cursor: pointer; } /* Huy hiệu cấp */
+.ring { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #ffe066, #f59f00); border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); } /* Vòng tròn vàng chứa số cấp */
+.ring b { font-size: 24px; font-weight: 800; color: #fff; -webkit-text-stroke: 1.5px var(--ink); paint-order: stroke fill; } /* Số cấp trắng viền đen */
+.lvltxt { display: flex; flex-direction: column; gap: 2px; } /* Tên thành phố trên, thanh tiến độ dưới */
+.lvltxt span { font-weight: 800; font-size: 15px; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; white-space: nowrap; } /* Tên thành phố chữ trắng viền đen */
+.lvltxt i, #mission i { display: block; height: 9px; width: 100px; border-radius: 9px; overflow: hidden; background: #495057; border: 2px solid var(--ink); } /* Rãnh thanh tiến độ */
+.lvltxt em, #mission em { display: block; height: 100%; background: linear-gradient(#8ce99a, #2f9e44); transition: width 0.3s; } /* Phần đã đạt màu xanh lá */
+.res { display: flex; gap: 14px; margin: 0 auto; } /* Ô tài nguyên nằm giữa */
+.pill { display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 12px 0 22px; position: relative; background: linear-gradient(#fff, #e9ecef); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 3px 0 var(--ink); font-weight: 800; font-size: 17px; white-space: nowrap; cursor: pointer; margin-left: 12px; } /* Ô tài nguyên trắng bo tròn, chừa chỗ trái cho biểu tượng */
+.pill .ico { position: absolute; left: -16px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; filter: drop-shadow(0 2px 0 var(--ink)); } /* Biểu tượng to thò ra mép trái ô */
+.pill small { font-size: 12px; opacity: 0.75; margin-left: 2px; } /* Số phụ nhỏ (vàng mỗi giờ, phần trăm điện) */
+.pill.warn { background: linear-gradient(#ffe3e3, #ffa8a8); color: #a4161a; } /* Thiếu điện thì ô đỏ */
+.corner { display: flex; gap: 8px; } /* Nút tròn góc phải */
+.rb { width: 44px; height: 44px; display: grid; place-items: center; position: relative; padding: 0; background: linear-gradient(#74c0fc, #1c7ed6); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); } /* Nút vuông bo xanh dương */
+.rb .ico { width: 30px; height: 30px; } /* Biểu tượng trong nút */
+.rb sup { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; display: grid; place-items: center; font-size: 12px; background: #fa5252; color: #fff; border: 2px solid var(--ink); } /* Chấm đỏ số việc còn lại */
+button:active { transform: translateY(2px); } /* Bấm thì nút lún xuống */
+#fps { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); padding: 0 8px; border-radius: 8px; background: var(--ink); color: #8ce99a; font-size: 13px; pointer-events: none; z-index: 3; } /* Số FPS nhỏ dưới thanh tài nguyên */
 
-#toolbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 6px; overflow-x: auto; padding: 6px max(8px, env(safe-area-inset-left)); background: #2f5d46e6; } /* Thanh công cụ dưới cùng, nhiều nút thì vuốt ngang */
-.tool { flex: none; position: relative; min-width: 78px; min-height: 52px; border: 2px solid transparent; border-radius: 10px; background: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 8px; } /* Mỗi nút công cụ là 1 ô trắng to dễ bấm */
-.tool b { font-size: 13px; white-space: nowrap; } /* Tên công cụ */
-.tool small { font-size: 11px; color: #5c6b62; white-space: nowrap; } /* Giá hoặc ghi chú nhỏ */
-.tool i { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 3px; border-radius: 2px; } /* Vạch màu nhỏ ở đáy nút cho biết màu công trình */
-.tool.active { border-color: #ffd60a; background: #fff8d6; } /* Nút đang chọn có viền vàng */
-.tool.locked { opacity: 0.5; } /* Nút chưa mở khoá thì mờ đi */
-.tab { flex: none; min-height: 52px; border: 0; border-radius: 10px; background: #1f3b2c; color: #fff; padding: 4px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 600; white-space: nowrap; } /* Nút tab nhóm công trình: nền xanh đậm */
-.tab small { font-size: 11px; font-weight: 400; opacity: 0.8; } /* Số công trình đã mở trên tab */
-.tab.on { background: #ffd60a; color: #1f2d24; } /* Tab đang mở màu vàng */
-.sep { flex: none; width: 2px; background: #ffffff55; margin: 4px 2px; } /* Vạch ngăn giữa các phần */
-#fx-overlay { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; pointer-events: none; display: none; } /* Khung hiệu ứng pixel phủ màn hình, phóng to giữ pixel vuông, chạm xuyên qua */
+/* Thẻ nhiệm vụ bên trái */
+#mission { position: fixed; left: max(10px, env(safe-area-inset-left)); top: 62px; display: flex; align-items: center; gap: 8px; max-width: 46vw; padding: 5px 10px 5px 5px; background: #fff8e1; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); transform: rotate(-2deg); pointer-events: none; } /* Thẻ vàng nhạt hơi nghiêng như tờ giấy dán */
+#mission .pic { width: 38px; height: 38px; flex: none; } /* Hình của nhiệm vụ */
+#mission b { display: block; font-size: 13px; line-height: 1.15; margin-bottom: 3px; } /* Chữ nhiệm vụ */
+#mission em { background: linear-gradient(#ffe066, #fab005); } /* Thanh tiến độ nhiệm vụ màu vàng */
+#mission .reward { display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 800; white-space: nowrap; } /* Phần thưởng */
+#mission .reward .ico { width: 18px; height: 18px; } /* Đồng xu nhỏ */
 
-#mission { position: fixed; left: max(8px, env(safe-area-inset-left)); top: 52px; background: #fff8d6f0; border-left: 4px solid #ffd60a; border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; max-width: 60vw; pointer-events: none; } /* Ô nhiệm vụ màu vàng nhạt ở góc trái, dưới thanh tài nguyên */
-#toast { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); background: #1f2d24ee; color: #fff; padding: 8px 14px; border-radius: 10px; max-width: 80vw; text-align: center; opacity: 0; transition: opacity 0.2s; pointer-events: none; } /* Thông báo ở giữa phía trên, mặc định ẩn */
+/* Cột công cụ bên trái */
+#tools { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: 10px; display: flex; flex-direction: column; gap: 8px; } /* Các nút tròn xếp dọc ở góc trái dưới */
+#tools button { width: 50px; height: 50px; border-radius: 50%; padding: 0; display: grid; place-items: center; position: relative; background: linear-gradient(#fff, #dee2e6); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); } /* Nút công cụ tròn trắng */
+#tools button .ico { width: 32px; height: 32px; } /* Biểu tượng công cụ */
+#tools button .ico3d { width: 42px; height: 42px; } /* Ảnh 3D to hơn chút */
+#tools .tool.active { background: var(--gold); } /* Công cụ đang chọn nền vàng */
+#tools button small { position: absolute; right: -8px; bottom: -6px; padding: 0 5px; border-radius: 8px; font-size: 11px; background: var(--ink); color: #ffd43b; } /* Giá nhỏ ở góc nút */
+#tools .build { background: linear-gradient(#8ce99a, #2f9e44); } /* Nút mở ngăn xây màu xanh lá */
+#tools .build.open { background: linear-gradient(#ffa8a8, #e03131); } /* Ngăn đang mở thì nút đỏ (bấm để đóng) */
+
+/* Ngăn xây dựng phía dưới */
+#drawer { position: fixed; left: calc(max(10px, env(safe-area-inset-left)) + 58px); right: max(10px, env(safe-area-inset-right)); bottom: 8px; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; } /* Ngăn nằm bên phải cột công cụ */
+#drawer > * { pointer-events: auto; } /* Chỉ tab và thẻ bắt chạm */
+#drawer.closed { display: none; } /* Đóng ngăn thì ẩn hẳn */
+#tabs { display: flex; flex-direction: column; gap: 6px; } /* Tab nhóm xếp dọc */
+.tab { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; position: relative; background: linear-gradient(#b197fc, #7048e8); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); } /* Tab tím */
+.tab .ico { width: 38px; height: 38px; } /* Ảnh nhóm */
+.tab.on { background: var(--gold); transform: translateX(-4px); } /* Tab đang mở màu vàng, nhích ra */
+.tab small { position: absolute; right: -6px; top: -7px; padding: 0 4px; border-radius: 8px; font-size: 10px; background: var(--ink); color: #fff; } /* Số công trình đã mở / tổng */
+#cards { flex: 1; display: flex; gap: 8px; padding: 8px; overflow-x: auto; background: #4dabf7; border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 5px 0 var(--ink); scrollbar-width: none; } /* Khay xanh dương chứa thẻ, vuốt ngang khi nhiều */
+#cards::-webkit-scrollbar { display: none; } /* Ẩn thanh cuộn */
+.card { width: 84px; height: 94px; flex: none; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4px 3px 5px; background: linear-gradient(#fff, #e7f5ff); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); } /* Thẻ công trình trắng */
+.card .thumb { width: 62px; height: 62px; } /* Ảnh 3D công trình */
+.card em { position: absolute; top: 2px; left: 6px; font-size: 10px; font-style: normal; color: #868e96; } /* Cỡ công trình (2x2...) */
+.card small { display: flex; align-items: center; gap: 2px; padding: 0 7px; border-radius: 10px; font-size: 13px; font-weight: 800; background: var(--ink); color: #ffd43b; white-space: nowrap; } /* Giá trong ô đen chữ vàng */
+.card small .ico { width: 15px; height: 15px; } /* Đồng xu hoặc ổ khoá nhỏ trong giá */
+.card.active { background: var(--gold); transform: translateY(-6px); } /* Thẻ đang chọn nền vàng, nhô lên */
+.card.locked .thumb { filter: grayscale(1) brightness(1.1); opacity: 0.6; } /* Thẻ chưa mở ảnh xám */
+.card.locked small { background: #868e96; color: #fff; } /* Giá thẻ khoá màu xám */
+
+/* Bảng nổi chung: menu, hằng ngày, thông tin, hộp hỏi */
+.panel { background: #fff8e1; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); } /* Nền kem viền đậm */
+.panel button { min-height: 40px; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); background: linear-gradient(#fff, #dee2e6); padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; } /* Nút trong bảng */
+.btn-green { background: linear-gradient(#8ce99a, #2f9e44) !important; color: #fff; } /* Nút xanh lá (đồng ý, nâng cấp) */
+.btn-red { background: linear-gradient(#ffc9c9, #fa5252) !important; color: #fff; } /* Nút đỏ (bán) */
+.panel .btn-green, .panel .btn-red { -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; } /* Chữ trên nút màu viền đen cho rõ */
+#menu { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 60px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; max-width: 74vw; z-index: 6; } /* Menu 2 cột góc phải */
+#menu button { font-size: 13px; text-align: left; } /* Nút menu */
+#menu .ico { width: 24px; height: 24px; } /* Biểu tượng trong menu */
+#daily { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 60px; width: 290px; padding: 10px 12px; z-index: 6; } /* Bảng nhiệm vụ hằng ngày */
+#daily h3 { margin: 0 0 4px; font-size: 16px; display: flex; align-items: center; gap: 6px; } /* Tiêu đề bảng */
+#daily .task { display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 5px 8px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; font-size: 13px; } /* 1 dòng nhiệm vụ */
+#daily .task > div { flex: 1; } /* Chữ và thanh tiến độ chiếm phần giữa */
+#daily .bar { height: 8px; background: #dee2e6; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin-top: 2px; } /* Thanh tiến độ */
+#daily .bar i { display: block; height: 100%; background: linear-gradient(#ffe066, #fab005); } /* Phần đã làm màu vàng */
+#daily .gift { display: flex; align-items: center; gap: 2px; font-weight: 800; white-space: nowrap; } /* Phần thưởng */
+#daily .gift .ico { width: 18px; height: 18px; } /* Đồng xu nhỏ */
+#daily .done { background: #d3f9d8; } /* Nhiệm vụ đã xong nền xanh */
+#info { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 60px; width: 236px; padding: 10px 40px 10px 12px; font-size: 13px; z-index: 4; } /* Bảng thông tin công trình góc phải */
+#info b { font-size: 16px; } /* Tên công trình */
+#info .warn { color: #e03131; } /* Dòng cảnh báo đỏ */
+#info button { margin: 8px 4px 0 0; } /* Nút nâng cấp và bán */
+#info button .ico { width: 18px; height: 18px; } /* Biểu tượng nhỏ trong nút */
+#info-upgrade:disabled { opacity: 0.5; } /* Không nâng được thì mờ */
+#info-close { position: absolute; top: -12px; right: -12px; margin: 0 !important; width: 36px; min-height: 36px !important; padding: 0 !important; justify-content: center; border-radius: 50% !important; background: linear-gradient(#ffc9c9, #fa5252) !important; } /* Nút X tròn đỏ thò ra góc bảng */
+#dialog { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 16px 18px; text-align: center; z-index: 8; max-width: 80vw; } /* Hộp hỏi giữa màn hình */
+#dialog p { margin: 0 0 12px; font-size: 16px; } /* Câu hỏi */
+#dialog button { min-width: 100px; margin: 0 4px; justify-content: center; } /* Nút trong hộp hỏi */
+#toast { position: fixed; left: 50%; top: 74px; transform: translateX(-50%); padding: 6px 16px; max-width: 70vw; text-align: center; background: var(--ink); color: #fff; border: 3px solid #fff; border-radius: 16px; box-shadow: 0 4px 0 #0005; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 7; } /* Thông báo giữa phía trên */
 #toast.show { opacity: 1; } /* Có thông báo thì hiện */
 
-#dialog { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: 0 8px 30px #0004; text-align: center; z-index: 5; } /* Hộp hỏi nằm giữa màn hình */
-#dialog[hidden] { display: none; } /* Ẩn hộp khi không dùng */
-#dialog p { margin: 0 0 12px; font-size: 16px; } /* Câu hỏi */
-#dialog button { min-width: 100px; min-height: 44px; margin: 0 4px; border: 0; border-radius: 10px; background: #e9ecef; } /* Nút trong hộp hỏi */
-#dialog-yes { background: #2f5d46 !important; color: #fff; } /* Nút Đồng ý màu xanh đậm */
-
-#rotate-hint { display: none; position: fixed; inset: 0; z-index: 10; background: #2f5d46; color: #fff; font-size: 20px; align-items: center; justify-content: center; text-align: center; padding: 24px; } /* Lời nhắc xoay ngang phủ kín màn hình, mặc định ẩn */
-@media (orientation: portrait) { #rotate-hint { display: flex; } } /* Màn hình dọc thì hiện lời nhắc */
-@media (max-height: 380px) { #hud span:not(.spacer) { padding: 4px 8px; font-size: 13px; } .tool { min-height: 46px; } } /* Màn hình thấp thì thu nhỏ một chút */
-#info { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 52px; width: 230px; background: #fffffff2; border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 20px #0003; font-size: 13px; z-index: 4; } /* Bảng thông tin công trình ở góc phải trên */
-#info[hidden] { display: none; } /* Ẩn bảng khi không chọn gì */
-#info b { font-size: 15px; } /* Tên công trình chữ to hơn */
-#info .warn { color: #e03131; font-weight: 700; } /* Dòng cảnh báo màu đỏ */
-#info button { min-height: 40px; margin: 8px 4px 0 0; border: 0; border-radius: 10px; padding: 0 10px; background: #e9ecef; font-weight: 600; } /* Nút trong bảng */
-#info-upgrade { background: #2f5d46 !important; color: #fff; } /* Nút nâng cấp màu xanh đậm */
-#info-upgrade:disabled { opacity: 0.45; } /* Không nâng được thì mờ đi */
-#info-sell { background: #ffe3e3 !important; color: #c92a2a; } /* Nút bán màu đỏ nhạt */
-#menu { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 52px; display: flex; flex-direction: column; gap: 6px; background: #fffffff2; border-radius: 12px; padding: 10px; box-shadow: 0 6px 20px #0003; z-index: 6; } /* Menu dọc ở góc phải */
-#menu[hidden], #daily[hidden], #tutor[hidden] { display: none; } /* Ẩn khi không dùng */
-#menu button { min-height: 40px; border: 0; border-radius: 10px; background: #e9ecef; font-weight: 600; padding: 0 14px; text-align: left; } /* Nút trong menu */
-#daily { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 52px; width: 260px; background: #fffffff2; border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 20px #0003; font-size: 13px; z-index: 6; } /* Bảng nhiệm vụ hằng ngày */
-#daily .task { margin: 6px 0; } /* 1 dòng nhiệm vụ */
-#daily .bar { height: 6px; background: #e9ecef; border-radius: 3px; overflow: hidden; margin-top: 3px; } /* Thanh tiến độ nền xám */
-#daily .bar i { display: block; height: 100%; background: #f4a261; } /* Phần đã làm màu cam */
-#daily .done { color: #2b8a3e; font-weight: 700; } /* Nhiệm vụ đã xong màu xanh */
-#tutor { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(560px, 80vw); background: #1f2d24f2; color: #fff; border: 2px solid #ffd60a; border-radius: 14px; padding: 10px 14px; z-index: 5; text-align: center; } /* Bong bóng hướng dẫn phía trên thanh công cụ */
+/* Hướng dẫn chơi */
+#tutor { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); width: min(540px, 70vw); padding: 10px 14px; text-align: center; z-index: 5; background: #fff8e1; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); } /* Bong bóng hướng dẫn phía trên ngăn xây */
 #tutor p { margin: 0 0 8px; font-size: 14px; } /* Chữ hướng dẫn */
-#tutor button { min-height: 36px; margin: 0 4px; border: 0; border-radius: 10px; padding: 0 14px; font-weight: 600; } /* Nút trong bong bóng */
-#tutor-next { background: #ffd60a; } /* Nút Tiếp màu vàng */
-.pulse { animation: pulse 0.9s ease-in-out infinite alternate; box-shadow: 0 0 0 3px #ffd60a; } /* Nút được hướng dẫn chỉ vào thì nhấp nháy viền vàng */
-@keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } } /* Phóng to thu nhỏ nhẹ */
-#hud button.has { background: #f4a261; } /* Nút Hằng ngày đổi màu khi còn nhiệm vụ chưa xong */
-.ico { width: 22px; height: 22px; flex: none; vertical-align: middle; } /* Biểu tượng pixel cỡ chuẩn */
-#hud span:not(.spacer), #hud button { display: inline-flex; align-items: center; gap: 5px; } /* Ô trên thanh: biểu tượng nằm cạnh số */
-#hud small { font-size: 11px; font-weight: 500; opacity: 0.75; margin-left: 2px; } /* Số phụ nhỏ (vàng/giờ, tiến độ cấp) */
-#hud span:not(.spacer) { cursor: pointer; padding: 4px 9px; } /* Chạm được để xem giải thích */
-#btn-menu { padding: 0 9px !important; } /* Nút Menu vuông gọn */
-.tool { min-width: 58px; padding: 4px 6px; gap: 2px; } /* Nút công cụ gọn hơn khi bỏ tên */
-.tool .ico { width: 28px; height: 28px; } /* Biểu tượng công cụ to hơn */
-.tool.bld { min-width: 64px; padding: 2px 4px; } /* Nút công trình */
-.tool .thumb { width: 46px; height: 46px; image-rendering: auto; } /* Ảnh 3D thu nhỏ */
-.tool em { position: absolute; top: 2px; left: 4px; font-size: 10px; font-style: normal; font-weight: 700; color: #5c6b62; } /* Cỡ công trình ở góc trên trái */
-.tool .lockico { position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; } /* Ổ khoá nhỏ ở góc trên phải */
-.tool.locked { opacity: 1; } /* Nút khoá không mờ cả nút nữa... */
-.tool.locked .thumb { filter: grayscale(1) brightness(0.8); opacity: 0.6; } /* ...chỉ ảnh xám đi */
-.tool small { font-weight: 600; } /* Giá đậm hơn cho dễ đọc */
-.tab { flex-direction: column; gap: 1px; padding: 4px 8px; } /* Tab: biểu tượng trên, số dưới */
-.tab .ico { width: 26px; height: 26px; } /* Biểu tượng tab */
-#info button { display: inline-flex; align-items: center; gap: 4px; } /* Nút trong bảng thông tin: biểu tượng cạnh số */
-#info button .ico { width: 18px; height: 18px; } /* Biểu tượng nhỏ trong nút bảng thông tin */
-#menu button { display: flex; align-items: center; gap: 8px; } /* Nút menu: biểu tượng cạnh chữ */
-#menu { display: grid; grid-template-columns: 1fr 1fr; max-width: 70vw; } /* Menu chia 2 cột cho thấp lại, không đè thanh công cụ */
-#menu button { min-height: 38px; font-size: 13px; } /* Nút menu gọn hơn */
-#info { padding-right: 40px; } /* Chừa chỗ cho nút X ở góc */
-#info-close { position: absolute; top: 4px; right: 4px; margin: 0 !important; min-height: 32px !important; padding: 0 6px !important; background: transparent !important; } /* Nút đóng nhỏ ở góc trên phải bảng */
-.tool .ico3d { width: 40px; height: 40px; } /* Biểu tượng 3D trên công cụ (Đường, Mua đất) to hơn emoji một chút */
-.tab .ico3d { width: 34px; height: 34px; } /* Biểu tượng 3D trên tab nhóm */
-#menu .ico3d { width: 26px; height: 26px; } /* Biểu tượng 3D trong menu */
-.tool .thumb { width: 50px; height: 50px; } /* Ảnh công trình to hơn chút */
+#tutor button { min-height: 36px; margin: 0 4px; padding: 0 14px; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); background: linear-gradient(#fff, #dee2e6); } /* Nút trong bong bóng */
+#tutor-next { background: var(--gold) !important; } /* Nút Tiếp màu vàng */
+.pulse { animation: pulse 0.8s ease-in-out infinite alternate; outline: 4px solid #ffd43b; outline-offset: 2px; } /* Nút được hướng dẫn chỉ vào thì nhấp nháy viền vàng */
+@keyframes pulse { from { scale: 1; } to { scale: 1.1; } } /* Phóng to thu nhỏ nhẹ */
+
+/* Màn hình chính */
+#title { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4vh 16px 6vh; background: radial-gradient(ellipse at center, transparent 40%, #0b1b3a88 100%); } /* Phủ cả màn hình, viền tối dần cho nổi chữ */
+#title.hide { opacity: 0; pointer-events: none; transition: opacity 0.6s; } /* Bấm Chơi thì mờ dần */
+.logo { display: flex; align-items: center; gap: 8px; transform: rotate(-3deg); animation: drop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1); } /* Tên game hơi nghiêng, rơi xuống nảy lên khi mở */
+.logo img { width: 110px; height: 110px; filter: drop-shadow(0 5px 0 var(--ink)); } /* Hình 3 toà nhà */
+.logo h1 { margin: 0; font-size: 54px; line-height: 0.9; font-weight: 800; color: #ffe066; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; text-shadow: 0 7px 0 var(--ink); } /* Tên game to màu vàng viền đen */
+@keyframes drop { from { transform: translateY(-60vh) rotate(-3deg); } to { transform: translateY(0) rotate(-3deg); } } /* Rơi từ trên xuống */
+#title-feats { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 92vw; } /* Hàng hình điểm nổi bật */
+.feat { display: flex; flex-direction: column; align-items: center; gap: 2px; animation: bob 2.4s ease-in-out infinite alternate; } /* 1 điểm nổi bật, nhấp nhô */
+.feat .disc { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#fff, #e7f5ff); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); } /* Đĩa tròn chứa hình */
+.feat .disc > * { width: 50px; height: 50px; } /* Hình trong đĩa */
+.feat span { font-size: 13px; font-weight: 800; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; white-space: nowrap; } /* Chữ 1-2 từ dưới hình */
+@keyframes bob { from { transform: translateY(-4px); } to { transform: translateY(4px); } } /* Nhấp nhô lên xuống */
+#btn-play { display: flex; align-items: center; gap: 10px; padding: 6px 40px 6px 24px; font-size: 32px; font-weight: 800; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; background: linear-gradient(#8ce99a, #2f9e44); border: 4px solid var(--ink); border-radius: 24px; box-shadow: 0 7px 0 var(--ink); animation: beat 1s ease-in-out infinite alternate; } /* Nút Chơi xanh lá to, đập nhẹ */
+#btn-play .ico { width: 44px; height: 44px; } /* Hình nút Play */
+@keyframes beat { from { scale: 1; } to { scale: 1.07; } } /* Phóng to nhẹ */
+
+#rotate-hint { display: none; position: fixed; inset: 0; z-index: 10; background: #4dabf7; color: #fff; font-size: 22px; font-weight: 800; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; align-items: center; justify-content: center; text-align: center; padding: 24px; } /* Lời nhắc xoay ngang phủ kín màn hình, mặc định ẩn */
+@media (orientation: portrait) { #rotate-hint { display: flex; } } /* Màn hình dọc thì hiện lời nhắc */
+@media (max-height: 380px) { /* Màn hình thấp thì thu nhỏ */
+  .card { width: 74px; height: 84px; } .card .thumb { width: 54px; height: 54px; } /* Thẻ nhỏ hơn */
+  #tools button, .tab { width: 44px; height: 44px; } #tools { gap: 6px; } /* Nút nhỏ hơn */
+  .logo h1 { font-size: 42px; } .logo img { width: 84px; height: 84px; } .feat .disc { width: 56px; height: 56px; } .feat .disc > * { width: 42px; height: 42px; } /* Màn hình chính nhỏ lại */
+} /* Hết màn hình thấp */
+body.on-title #hud, body.on-title #mission, body.on-title #tools, body.on-title #drawer, body.on-title #fps, body.on-title #toast { display: none; } /* Đang ở màn hình chính thì ẩn giao diện chơi */
+#daily .pic { width: 32px; height: 32px; flex: none; } /* Hình nhiệm vụ hằng ngày */
+#info-text .ico { width: 18px; height: 18px; } /* Biểu tượng nhỏ trong dòng thông tin */
+#toast { top: 122px; } /* Thông báo nằm dưới thẻ nhiệm vụ để không che nhau */
+#mission { max-width: 40vw; } #mission > div { flex: 1; min-width: 0; } /* Thẻ nhiệm vụ hẹp lại, chữ dài thì xuống dòng thay vì đẩy phần thưởng ra ngoài */
+#tools button { width: 46px; height: 46px; } #tools { gap: 6px; } /* Nút công cụ nhỏ hơn chút để cột không đụng thẻ nhiệm vụ */
+#tools button .ico { width: 30px; height: 30px; } #tools button .ico3d { width: 38px; height: 38px; } /* Biểu tượng vừa nút mới */
+#info { padding: 10px 12px; width: 250px; } #info button { padding: 0 10px; } /* Bảng thông tin đủ rộng để 2 nút nằm 1 hàng */
+#title { justify-content: flex-start; } #title-feats { margin-top: auto; margin-bottom: 14px; } /* Hàng hình nổi bật dồn xuống sát nút Chơi, chừa giữa màn hình để ngắm thành phố */
+@media (max-height: 380px) { /* Màn hình thấp: thẻ nhiệm vụ và cột công cụ gọn lại để không đè nhau */
+  #mission { top: 56px; padding: 3px 8px 3px 4px; } #mission .pic { width: 30px; height: 30px; } #mission b { font-size: 12px; } /* Thẻ nhiệm vụ nhỏ hơn */
+  #tools button { width: 42px; height: 42px; } #tools { gap: 4px; } #tools button .ico3d { width: 34px; height: 34px; } #tools button .ico { width: 26px; height: 26px; } /* Nút công cụ nhỏ hơn */
+  #drawer { left: calc(max(10px, env(safe-area-inset-left)) + 52px); } /* Ngăn xây dịch theo cột công cụ */
+} /* Hết màn hình thấp */
+#settings { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 60px; width: 330px; padding: 8px 12px 10px; z-index: 6; } /* Bảng cài đặt góc phải */
+#settings h3 { margin: 0 0 4px; font-size: 16px; display: flex; align-items: center; gap: 6px; } /* Tiêu đề bảng */
+#settings .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; } /* 1 dòng cài đặt: tên bên trái, lựa chọn bên phải */
+#settings .seg { display: flex; gap: 4px; } /* Nhóm nút lựa chọn */
+#settings .seg button { min-height: 32px; padding: 0 10px; font-size: 13px; } /* Nút lựa chọn nhỏ */
+#settings .seg button.on { background: var(--gold); } /* Lựa chọn đang dùng màu vàng */
+#settings .note { font-size: 11px; opacity: 0.7; margin: 2px 0 0; } /* Ghi chú nhỏ cuối bảng */

@@ -12,6 +12,9 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 7. Tạo bản đóng gói để đưa lên web: `npm run build` (kết quả nằm trong thư mục `dist`).
 
 ## Cách chơi
+- **Màn hình chính**: vào game thấy tên game, các điểm nổi bật bằng hình và nút Chơi (hoặc Tiếp tục), nền là bản đồ thật bay vòng chậm trên cao.
+- **Cài đặt** (Menu, Cài đặt): FPS 60 hoặc 30, Đồ hoạ Cao/Trung/Thấp (độ nét), Khử răng cưa Bật/Tắt (đổi thì game tự tải lại), Âm thanh, Hiện số FPS.
+- **Số gọn**: vàng, dân, điện, giá từ 1.000 trở lên ghi K (nghìn), từ 1.000.000 ghi M (triệu). Chạm ô trên thanh trên để xem số đầy đủ.
 - **Cao tốc 6 làn**: chạy ngang bản đồ ngay mép dưới mảnh đất đầu, có sẵn, không xoá được. Mọi đường phải nối ra cao tốc mới được tính. Đường chưa nối có màu đỏ sẫm.
 - **Sông và cầu**: một con sông uốn lượn chảy dọc qua cột mảnh đất bên trái mảnh đầu. Không xây nhà trên sông; làm đường qua ô sông sẽ thành cầu (40 vàng/ô).
 - **Cảnh quanh thành phố**: mảnh đất chưa mua là rừng (mua đất thì rừng biến mất), quanh vùng chơi là rừng và hồ, rìa bản đồ là núi cao có tuyết, cao tốc chui vào hầm xuyên núi. Thu nhỏ hết cỡ để ngắm toàn cảnh.
@@ -56,7 +59,10 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 | `src/camera.js` | Camera: kéo 1 ngón, chụm 2 ngón, chuột. Góc nghiêng, giới hạn zoom ở đầu file. |
 | `src/agents.js` | Người đi bộ, xe chạy trên đường, xe trên cao tốc, phản ứng khi cháy, bão, động đất. |
 | `src/effects.js` | Hiệu ứng pixel art từ thư viện pixelfx. Muốn đổi hiệu ứng: đổi dòng `import` ở đầu file (danh sách 244 hiệu ứng: `node_modules/pixelfx/docs/CATALOG.md`). |
-| `src/ui.js`, `src/style.css`, `index.html` | Giao diện: thanh tài nguyên, nút công cụ, thông báo. |
+| `src/ui.js`, `src/style.css`, `index.html` | Giao diện kiểu "Đồ chơi" (viền đậm, bóng đặc, font Baloo 2): huy hiệu cấp, ô tài nguyên, thẻ nhiệm vụ, cột công cụ tròn, ngăn xây dựng có tab và thẻ, bảng cài đặt, màn hình chính. |
+| `src/data/title.js` | Các hình điểm nổi bật trên màn hình chính, hình cho từng loại nhiệm vụ. |
+| `src/format.js` | Viết số gọn (K, M). |
+| `src/settings.js` | Cài đặt người chơi (FPS, đồ hoạ, khử răng cưa, hiện FPS), lưu riêng trong trình duyệt. |
 | `src/save.js` | Lưu và tải (localStorage), có lớp `cities` cho thành phố thứ hai sau này. |
 | `src/main.js` | Nối mọi thứ lại và chạy vòng lặp game, ngày đêm, thành phố 2. |
 | `src/tutorial.js` | Các bước hướng dẫn chơi lần đầu. |
@@ -80,6 +86,7 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - CP9: 5 cấp, mở khoá cửa hàng, nhà đỏ, chung cư, siêu thị.
 - CP11, CP15: 28 công trình chia 4 tab (Nhà ở, Kinh doanh, Điện, Công cộng), 7 cấp. CP12: 36 nhiệm vụ. CP13: 3 thảm hoạ có nút bật tắt.
 - CP16: hiệu ứng pixelfx.
+- CP28: màn hình chính, giao diện mới kiểu "Đồ chơi", số gọn K/M, bảng cài đặt (FPS 60/30, đồ hoạ, khử răng cưa, âm thanh, hiện FPS).
 - CP27: cảnh sống động (12 thứ chuyển động), 4 mùa và thời tiết.
 - CP26: cảnh thành phố: núi trập trùng ở rìa, rừng trên đất chưa mua, sông có cầu cắt qua vùng chơi, hồ, hầm cao tốc, sương mù xa.
 - CP17: cao tốc 6 làn, đường phải nối cao tốc, công trình 1x1 tới 4x4 theo cấp, kho vàng chạm để nhận, tính offline, nâng cấp Lv1-5, bán, người xe phản ứng theo sự kiện.
