@@ -168,7 +168,7 @@ def bake_and_export(path, tex=1024, samples=96, pivots=None):  # Nướng bóng 
     uv = body.data.uv_layers.new(name='bake')  # Tạo lớp toạ độ ảnh mới để trải phẳng bề mặt
     body.data.uv_layers.active = uv  # Dùng lớp mới
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')  # Vào chế độ sửa, chọn hết mặt
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.004)  # Trải phẳng các mặt lên ảnh, không chồng nhau
+    bpy.ops.uv.smart_project(angle_limit=math.radians(80), island_margin=0.01)  # Trải phẳng các mặt lên ảnh, không chồng nhau
     bpy.ops.object.mode_set(mode='OBJECT')  # Về chế độ thường
     for l in list(body.data.uv_layers):  # Xoá các lớp toạ độ ảnh cũ chồng chéo
         if l.name != 'bake': body.data.uv_layers.remove(l)  # Giữ lại lớp vừa trải
@@ -181,7 +181,7 @@ def bake_and_export(path, tex=1024, samples=96, pivots=None):  # Nướng bóng 
     w = bpy.data.worlds.new('w'); w.use_nodes = True; sc.world = w  # Bầu trời
     w.node_tree.nodes['Background'].inputs['Color'].default_value = (1, 1, 1, 1)  # Trời trắng đều: chỉ còn bóng ở chỗ bị che khuất
     if glass: glass.hide_render = False  # Kính vẫn che ánh sáng khi nướng
-    sc.render.bake.margin = 6  # Tràn màu ra mép mảnh để không lộ viền
+    sc.render.bake.margin = 8  # Tràn màu ra mép mảnh để không lộ viền
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT', 'COLOR'})  # Nướng: màu gốc nhân độ sáng thực tế (có bóng khuất)
     base = bpy.data.materials.new('baked'); base.use_nodes = True  # Vật liệu mới chỉ dùng ảnh đã nướng
     nt = base.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = img  # Nút ảnh
