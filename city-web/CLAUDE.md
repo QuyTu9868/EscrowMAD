@@ -1,0 +1,39 @@
+# CLAUDE.md - Thành phố nhỏ (bản web Three.js)
+
+Game xây và quản lí thành phố chạy trên trình duyệt điện thoại, màn hình ngang, góc nhìn 3D nghiêng nhẹ.
+Người làm: mới học code từ 4/2026, phần lớn code do Claude viết, người làm lo kế hoạch và quyết định thiết kế.
+Thiết kế game chi tiết: xem `GAME_DESIGN.md`. Đọc lại file đó mỗi khi bắt đầu checkpoint mới.
+
+## Quy tắc luôn áp dụng
+1. KHÔNG dùng dấu gạch dài (em dash) ở bất kỳ đâu: code, comment, chữ trong game, tin nhắn. Chỉ dùng "-" hoặc bỏ.
+2. Xử lý điều kiện tiên quyết trước: trước khi làm một chức năng, kiểm tra thứ nó cần đã có chưa (thư viện, dữ liệu, checkpoint trước). Thiếu thì làm phần đó trước hoặc hỏi.
+3. Khi có lỗi: chẩn đoán nguyên nhân gốc, giải thích bằng lời đơn giản, CHỜ duyệt rồi mới sửa code.
+4. Gặp thứ không làm được (mạng chặn, thiếu file, thiếu quyền, asset không tải được): báo NGAY, dừng lại hỏi, không tự lách.
+5. Lựa chọn ảnh hưởng mạnh tới chất lượng (nền mã nguồn mở, style model, thư viện mới): trình phương án cho người làm chọn.
+6. Thư viện hoặc API ngoài: xác minh còn hoạt động thật trước khi dùng.
+7. Tên biến, hàm, file bằng tiếng Anh. Mỗi dòng code có comment tiếng Việt giải thích dòng đó làm gì.
+
+## Chống over-engineering
+- Ưu tiên giải pháp đơn giản nhất chạy được.
+- Không thêm abstraction, framework, hay tính năng ngoài yêu cầu của checkpoint hiện tại.
+- Muốn làm phức tạp hơn (thêm thư viện, đổi kiến trúc, thêm hệ thống mới) thì hỏi trước.
+- Chỉ làm đúng checkpoint đang làm, không làm lấn sang checkpoint sau.
+- Ngoại lệ hợp lý: danh sách loại nhà để trong 1 file dữ liệu (JSON hoặc JS object) vì game sẽ có vài chục tới vài trăm kiểu nhà.
+
+## Danh sách checkpoint
+Mỗi checkpoint xong phải: chạy được trên điện thoại, có checklist kiểm tra, người làm xác nhận rồi mới sang cái tiếp.
+
+- [ ] CP0 - Chọn nền mã nguồn mở (hoặc tự viết), dựng project, mở được trên điện thoại qua LAN, màn ngang, cảnh 3D trống.
+- [ ] CP1 - Lưới 20x20 + camera nghiêng nhẹ. Kéo 1 ngón để di chuyển, chụm 2 ngón để zoom. Chạm ô thì ô sáng lên.
+- [ ] CP2 - Đặt và xoá đường 1x1, nhà 1x1. Đường tự nối với nhau.
+- [ ] CP3 - 3 tài nguyên: dân, tiền, năng lượng. Thanh hiển thị trên màn hình. Nhà sinh dân, thu tiền theo thời gian.
+- [ ] CP4 - Cửa hàng 2x2, nhà máy điện 3x3. Kiểm tra chỗ trống trước khi đặt. Năng lượng ảnh hưởng thu nhập.
+- [ ] CP5 - Người dân đi bộ trên đường, 4-5 model khác nhau, dựng bằng code Three.js.
+- [ ] CP6 - Xe chạy trên đường, model xe dựng bằng code.
+- [ ] CP7 - Mua mảnh đất 20x20 để mở rộng, trần 100x100.
+- [ ] CP8 - Lưu và tải game (localStorage), save có sẵn lớp `cities`.
+- [ ] CP9 - Tiến trình: lên cấp thành phố, mở khoá kiến trúc mới.
+- [ ] CP10 - Đưa lên web miễn phí (ví dụ GitHub Pages) để chơi trên điện thoại không cần PC.
+
+## File tham chiếu
+- `GAME_DESIGN.md`: các quyết định thiết kế đã chốt, số liệu, style. Mở lại khi phân vân.
