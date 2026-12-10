@@ -1,0 +1,44 @@
+/* File trang trí: màu sắc, vị trí, kích thước các phần trên trang */
+html, body { /* Áp dụng cho toàn bộ trang */
+  margin: 0; /* Bỏ khoảng trắng mặc định quanh mép */
+  height: 100%; /* Trang cao bằng đúng màn hình */
+  overflow: hidden; /* Không cho cuộn trang, vì game chiếm trọn màn hình */
+  background: #9fd3e8; /* Màu nền xanh trời, hiện ra trong lúc game đang tải */
+  touch-action: none; /* Tắt cử chỉ mặc định của trình duyệt (cuộn, phóng to) để game tự xử lý ngón tay */
+  user-select: none; /* Không cho bôi đen chữ khi chạm giữ */
+  -webkit-user-select: none; /* Như dòng trên, cho trình duyệt Safari và Chrome cũ */
+  font-family: system-ui, sans-serif; /* Dùng font có sẵn của máy cho nhẹ */
+} /* Hết phần toàn trang */
+
+canvas { /* Khung vẽ 3D mà Three.js tạo ra */
+  display: block; /* Tránh khe hở nhỏ phía dưới khung vẽ */
+  width: 100vw; /* Rộng bằng màn hình */
+  height: 100vh; /* Cao bằng màn hình */
+} /* Hết phần khung vẽ */
+
+#info { /* Dòng chữ nhỏ ở góc */
+  position: fixed; /* Đứng yên một chỗ trên màn hình */
+  left: 12px; /* Cách mép trái 12 điểm ảnh */
+  top: 10px; /* Cách mép trên 10 điểm ảnh */
+  color: #1f3b2c; /* Chữ màu xanh rêu đậm cho dễ đọc trên nền cỏ */
+  font-size: 13px; /* Chữ nhỏ */
+  pointer-events: none; /* Chạm vào chữ thì xuyên qua xuống game */
+} /* Hết phần dòng chữ */
+
+#rotate-hint { /* Lời nhắc xoay ngang */
+  display: none; /* Mặc định ẩn */
+  position: fixed; /* Phủ lên trên game */
+  inset: 0; /* Phủ kín cả màn hình */
+  z-index: 10; /* Nằm trên cùng, che khung vẽ 3D */
+  background: #2f5d46; /* Nền xanh lá đậm, màu trơn */
+  color: #ffffff; /* Chữ trắng */
+  font-size: 20px; /* Chữ to dễ đọc */
+  align-items: center; /* Căn giữa theo chiều dọc */
+  justify-content: center; /* Căn giữa theo chiều ngang */
+  text-align: center; /* Chữ căn giữa */
+  padding: 24px; /* Chừa lề để chữ không sát mép */
+} /* Hết phần lời nhắc */
+
+@media (orientation: portrait) { /* Chỉ áp dụng khi màn hình đang dọc */
+  #rotate-hint { display: flex; } /* Hiện lời nhắc xoay ngang */
+} /* Hết phần màn hình dọc */
