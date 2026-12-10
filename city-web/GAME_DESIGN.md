@@ -31,6 +31,7 @@
 - Âm thanh: dùng file miễn phí (Kenney CC0), thả vào public/sounds (quyết 12/2026). Môi trường Claude bị chặn tải, người làm tự tải trên PC.
 - Web công khai: repo riêng cho game + GitHub Actions, người làm làm trên PC (quyết 12/2026).
 - Ngày đêm 10 phút 1 vòng, nhiệm vụ hằng ngày 3 cái, hướng dẫn chơi lần đầu 8 bước (Claude tự quyết theo yêu cầu "làm hết").
+- Giao diện: biểu tượng pixel tự vẽ, nút công trình là ảnh 3D thu nhỏ, chỉ giữ số (tên hiện khi chạm) (quyết 12/2026).
 - Cân bằng: chỉnh theo mô phỏng; nhà cấp cao lời hơn trên mỗi ô, giá đất tăng theo bình phương số mảnh.
 
 ## Hoãn lại (chưa làm ở bản 1)

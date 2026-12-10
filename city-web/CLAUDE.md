@@ -48,6 +48,7 @@ Mỗi checkpoint xong phải: chạy được trên điện thoại, có checkli
 - [ ] CP22 - Nhiệm vụ hằng ngày.
 - [ ] CP23 - Thành phố thứ hai.
 - [ ] CP24 - Minigame Bắt trộm.
+- [ ] CP25 - Biểu tượng pixel cho giao diện, ảnh 3D thu nhỏ cho nút công trình.
 
 ## File tham chiếu
 - `GAME_DESIGN.md`: các quyết định thiết kế đã chốt, số liệu, style. Mở lại khi phân vân.

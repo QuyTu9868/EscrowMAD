@@ -52,6 +52,8 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 | `src/save.js` | Lưu và tải (localStorage), có lớp `cities` cho thành phố thứ hai sau này. |
 | `src/main.js` | Nối mọi thứ lại và chạy vòng lặp game, ngày đêm, thành phố 2. |
 | `src/tutorial.js` | Các bước hướng dẫn chơi lần đầu. |
+| `src/icons.js` | Biểu tượng pixel tự vẽ (lưới 12x12, mỗi chữ cái là 1 màu). Sửa hình hoặc thêm biểu tượng ở đây. |
+| `src/thumbs.js` | Chụp ảnh 3D thu nhỏ của công trình làm hình trên nút. |
 | `src/sound.js`, `public/sounds/` | Âm thanh. Danh sách tên file cần có: `public/sounds/README.txt`. |
 | `deploy/github-pages.yml` | File tự động đăng game lên GitHub Pages (chép sang repo game riêng). |
 
@@ -72,6 +74,7 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - CP18 (cân bằng): giá và sản lượng chỉnh theo mô phỏng người chơi. Chơi mỗi phút: cấp 7 sau khoảng 7,5 giờ. Ghé mỗi 30 phút: khoảng 10,5 giờ. Ghé mỗi 2 giờ: cấp 6 sau khoảng 28 giờ.
 - CP19 hướng dẫn, CP21 ngày đêm, CP22 nhiệm vụ hằng ngày, CP23 thành phố 2, CP24 Bắt trộm: xong, chờ thử.
 - CP20 âm thanh: code xong, CHƯA có file âm thanh (mạng ở môi trường Claude bị chặn kenney.nl). Lên PC thả file vào `public/sounds/`.
+- CP25 biểu tượng: thanh trên, công cụ, tab, menu, bảng thông tin dùng biểu tượng pixel; nút công trình dùng ảnh 3D thu nhỏ. Chạm ô trên thanh trên để xem giải thích.
 - CP14: chờ PC, xem mục "Đóng gói app Android" bên dưới.
 - CP10: đã có file tự động đăng, chờ PC làm theo mục "Đưa game lên web". Tạm thời chơi qua link trang riêng tư trên claude.ai.
 

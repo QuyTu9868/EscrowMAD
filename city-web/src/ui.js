@@ -2,6 +2,8 @@
 import { BUILDINGS, ROAD_COST, CATEGORIES } from './data/buildings.js'; // Danh sách công trình, giá đường, các nhóm
 import { energyFactor, nextLevelPop, currentMission, missionProgress, totalRate, rateOf, capOf, hasRoad, needsRoad, maxPeople, energyOf, canUpgrade, upgradeCost, sellValue, ensureDaily } from './state.js'; // Hệ số điện, cấp, nhiệm vụ, sản lượng, nâng cấp, bán
 import { UPGRADE } from './data/buildings.js'; // Cấp tối đa khi nâng cấp
+import { icon } from './icons.js'; // Biểu tượng pixel tự vẽ
+import { makeThumbs, thumbOf } from './thumbs.js'; // Ảnh 3D thu nhỏ của công trình
 
 const $ = (id) => document.getElementById(id); // Viết tắt để tìm phần tử theo id
 
@@ -10,32 +12,38 @@ export function createUI(handlers) { // Tạo giao diện, handlers là các hà
   let toastTimer = 0, dialogYes = null, tab = 'home'; // Hẹn giờ ẩn thông báo, việc cần làm khi bấm Đồng ý, nhóm công trình đang mở
 
   function renderToolbar(city, active) { // Vẽ lại thanh công cụ: công cụ chung, các tab nhóm, rồi công trình của nhóm đang mở
-    const fixed = [{ id: 'look', name: 'Xem', note: 'chạm ô' }, { id: 'road', name: 'Đường', note: ROAD_COST + ' / ô' }, { id: 'bulldoze', name: 'Bán', note: 'hoàn 50%' }, { id: 'land', name: 'Mua đất', note: '20x20' }]; // 4 công cụ luôn hiện
-    const tabs = CATEGORIES.map(([id, name]) => `<button data-tab="${id}" class="tab${id === tab ? ' on' : ''}">${name}<small>${BUILDINGS.filter((d) => d.cat === id && city.level >= d.unlockLevel).length}/${BUILDINGS.filter((d) => d.cat === id).length}</small></button>`).join(''); // Nút tab, kèm số công trình đã mở / tổng
-    const items = BUILDINGS.filter((d) => d.cat === tab).map((d) => ({ id: d.id, name: d.name, note: city.level >= d.unlockLevel ? d.size + 'x' + d.size + ' · ' + d.cost : 'Cấp ' + d.unlockLevel, locked: city.level < d.unlockLevel, color: d.wall })); // Công trình của nhóm đang mở
-    const btn = (t) => `<button data-tool="${t.id}" class="tool${t.id === active ? ' active' : ''}${t.locked ? ' locked' : ''}">${t.color ? `<i style="background:${t.color}"></i>` : ''}<b>${t.name}</b><small>${t.note}</small></button>`; // Tạo 1 nút công cụ
+    if (!thumbsReady) { makeThumbs(BUILDINGS); thumbsReady = true; } // Lần đầu: chụp ảnh 3D thu nhỏ cho mọi công trình
+    const fixed = [{ id: 'look', name: 'Xem', note: '' }, { id: 'road', name: 'Đường', note: ROAD_COST }, { id: 'bulldoze', name: 'Bán', note: '50%' }, { id: 'land', name: 'Mua đất', note: '' }]; // 4 công cụ luôn hiện (chỉ còn biểu tượng và số)
+    const tabs = CATEGORIES.map(([id, name]) => `<button data-tab="${id}" title="${name}" class="tab${id === tab ? ' on' : ''}">${icon(id)}<small>${BUILDINGS.filter((d) => d.cat === id && city.level >= d.unlockLevel).length}/${BUILDINGS.filter((d) => d.cat === id).length}</small></button>`).join(''); // Nút tab: biểu tượng nhóm và số đã mở / tổng
+    const items = BUILDINGS.filter((d) => d.cat === tab).map((d) => ({ id: d.id, name: d.name, size: d.size, note: city.level >= d.unlockLevel ? d.cost : 'Cấp ' + d.unlockLevel, locked: city.level < d.unlockLevel, thumb: thumbOf(d.id) })); // Công trình của nhóm đang mở
+    const pic = (t) => t.thumb ? `<img class="thumb" src="${t.thumb}" alt="">${t.size > 1 ? `<em>${t.size}x${t.size}</em>` : ''}${t.locked ? icon('lock', 'ico lockico') : ''}` : icon(t.id); // Ảnh 3D cho công trình (kèm cỡ và ổ khoá), biểu tượng pixel cho công cụ
+    const btn = (t) => `<button data-tool="${t.id}" title="${t.name}" class="tool${t.thumb ? ' bld' : ''}${t.id === active ? ' active' : ''}${t.locked ? ' locked' : ''}">${pic(t)}${t.note !== '' ? `<small>${t.note}</small>` : ''}</button>`; // Tạo 1 nút: hình và số nhỏ, tên để trong title
     toolbar.innerHTML = fixed.map(btn).join('') + '<span class="sep"></span>' + tabs + '<span class="sep"></span>' + items.map(btn).join(''); // Ghép tất cả thành thanh công cụ
     lastCity = city; lastActive = active; // Nhớ lại để vẽ lại khi đổi tab
   } // Hết vẽ thanh công cụ
-  let lastCity = null, lastActive = null; // Thành phố và công cụ lần vẽ trước
+  let lastCity = null, lastActive = null, thumbsReady = false; // Thành phố và công cụ lần vẽ trước, đã chụp ảnh thu nhỏ chưa
   toolbar.addEventListener('click', (e) => { // Bấm vào thanh công cụ
     const b = e.target.closest('button'); if (!b) return; // Không trúng nút thì thôi
-    if (b.dataset.tab) { tab = b.dataset.tab; renderToolbar(lastCity, lastActive); return; } // Bấm tab thì đổi nhóm
+    if (b.dataset.tab) { tab = b.dataset.tab; renderToolbar(lastCity, lastActive); say(b.title); return; } // Bấm tab thì đổi nhóm và báo tên nhóm
     handlers.onTool(b.dataset.tool, b.classList.contains('locked')); // Bấm công cụ thì báo ra ngoài
   }); // Hết xử lý bấm
 
+  const htmlCache = new Map(); // Nội dung lần trước của từng phần tử (giống thì khỏi vẽ lại cho nhẹ máy)
+  function setHtml(id, html) { if (htmlCache.get(id) !== html) { htmlCache.set(id, html); $(id).innerHTML = html; } } // Chỉ đổi khi nội dung khác
+  const HUD_TIPS = { 'hud-pop': 'Dân: số người đang ở. Đủ dân thì thành phố lên cấp', 'hud-money': 'Vàng đang có. Số nhỏ là tổng vàng các công trình sinh ra mỗi giờ', 'hud-energy': 'Điện tạo ra / điện dùng. Thiếu điện thì sản lượng vàng giảm', 'hud-level': 'Cấp thành phố. Số nhỏ là dân hiện tại / dân cần cho cấp sau' }; // Lời giải thích khi chạm vào ô trên thanh
+  for (const [id, tip] of Object.entries(HUD_TIPS)) $(id).addEventListener('click', () => say(tip, 3500)); // Chạm ô thì hiện giải thích
   function updateHud(city) { // Cập nhật thanh tài nguyên
     const next = nextLevelPop(city); // Số dân cần cho cấp sau
-    $('hud-pop').textContent = 'Dân ' + city.population; // Số dân
-    $('hud-money').textContent = 'Vàng ' + Math.floor(city.money) + ' (+' + totalRate(city) + '/giờ)'; // Vàng đang có và tổng vàng sinh ra mỗi giờ
-    const f = Math.round(energyFactor(city) * 100), e = $('hud-energy'); e.textContent = 'Điện ' + city.energyMade + '/' + city.energyUsed + (f < 100 ? ' (' + f + '% sản lượng)' : ''); // Điện tạo ra / điện dùng, thiếu điện thì ghi % thu nhập
+    setHtml('hud-pop', icon('pop') + city.population); // Số dân
+    setHtml('hud-money', icon('gold') + Math.floor(city.money) + '<small>+' + totalRate(city) + '/h</small>'); // Vàng đang có và tổng vàng sinh ra mỗi giờ
+    const f = Math.round(energyFactor(city) * 100), e = $('hud-energy'); setHtml('hud-energy', icon('energy') + city.energyMade + '/' + city.energyUsed + (f < 100 ? '<small>' + f + '%</small>' : '')); // Điện tạo ra / điện dùng, thiếu điện thì ghi % sản lượng
     e.classList.toggle('warn', city.energyUsed > city.energyMade); // Thiếu điện thì tô đỏ
     const m = currentMission(city), box = $('mission'); // Nhiệm vụ hiện tại và ô hiển thị
     box.textContent = m ? 'Nhiệm vụ ' + (city.missionIndex + 1) + ': ' + m.text + ' (' + Math.min(missionProgress(city, m), m.target) + '/' + m.target + ') thưởng ' + m.reward : 'Đã xong mọi nhiệm vụ!'; // Ghi nhiệm vụ, tiến độ, phần thưởng
-    $('btn-disaster').textContent = 'Thảm hoạ, trộm: ' + (city.disastersOn ? 'Bật' : 'Tắt'); // Chữ trên nút bật tắt thảm hoạ và trộm
-    const d = ensureDaily(city), left = d.tasks.filter((t) => !t.done).length; $('btn-daily').textContent = 'Hằng ngày ' + (d.tasks.length - left) + '/' + d.tasks.length; $('btn-daily').classList.toggle('has', left > 0); // Nút hằng ngày: số đã xong, đổi màu nếu còn việc
+    setText('btn-disaster', 'Thảm hoạ, trộm: ' + (city.disastersOn ? 'Bật' : 'Tắt')); // Chữ trên nút bật tắt thảm hoạ và trộm
+    const d = ensureDaily(city), left = d.tasks.filter((t) => !t.done).length; setHtml('btn-daily', icon('daily') + (d.tasks.length - left) + '/' + d.tasks.length); $('btn-daily').classList.toggle('has', left > 0); // Nút hằng ngày: số đã xong, đổi màu nếu còn việc
     if (!$('daily').hidden) renderDaily(city); // Bảng đang mở thì làm mới
-    $('hud-level').textContent = 'Cấp ' + city.level + (next ? ' (' + city.population + '/' + next + ')' : ' (tối đa)'); // Cấp và tiến độ
+    setHtml('hud-level', icon('level') + city.level + '<small>' + (next ? city.population + '/' + next : 'tối đa') + '</small>'); // Cấp và tiến độ dân
   } // Hết cập nhật thanh tài nguyên
 
   function say(text, ms = 2200) { // Hiện thông báo ngắn
@@ -80,14 +88,16 @@ export function createUI(handlers) { // Tạo giao diện, handlers là các hà
     if (needsRoad(d) && !hasRoad(city, b)) lines.push('<span class="warn">Chưa nối cao tốc! Làm đường từ đây ra cao tốc</span>'); // Cảnh báo chưa nối
     $('info-text').innerHTML = lines.join('<br>'); // Ghi các dòng vào bảng
     const up = $('info-upgrade'); up.hidden = !canUpgrade(b); // Chỉ công trình sinh vàng, sinh điện mới có nút nâng cấp
-    up.disabled = b.lv >= UPGRADE.maxLv || city.money < upgradeCost(b); up.textContent = b.lv >= UPGRADE.maxLv ? 'Lv tối đa' : 'Nâng Lv' + (b.lv + 1) + ' (' + upgradeCost(b) + ')'; // Chữ và trạng thái nút nâng cấp
-    $('info-sell').textContent = 'Bán (+' + sellValue(b) + ')'; // Nút bán kèm số vàng nhận lại
+    up.disabled = b.lv >= UPGRADE.maxLv || city.money < upgradeCost(b); setHtml('info-upgrade', icon('upgrade') + (b.lv >= UPGRADE.maxLv ? 'MAX' : 'Lv' + (b.lv + 1) + ' ' + icon('gold') + upgradeCost(b))); // Nút nâng cấp: mũi tên, Lv kế tiếp, giá
+    setHtml('info-sell', icon('sell') + '+' + sellValue(b)); // Nút bán: túi tiền và số vàng nhận lại
   } // Hết bảng thông tin
   $('info-upgrade').addEventListener('click', () => infoB && handlers.onUpgrade(infoB)); // Bấm nâng cấp
   $('info-sell').addEventListener('click', () => infoB && handlers.onSell(infoB)); // Bấm bán
   $('info-close').addEventListener('click', () => { infoB = null; $('info').hidden = true; }); // Bấm đóng
 
   function openTabFor(id) { const d = BUILDINGS.find((b) => b.id === id); if (d && d.cat !== tab) { tab = d.cat; renderToolbar(lastCity, lastActive); } } // Mở tab chứa công trình id (dùng cho hướng dẫn)
-  const setText = (id, text) => { $(id).textContent = text; }; // Đổi chữ trên 1 nút
+  const setText = (id, text) => { const el = $(id); setHtml(id, (el.dataset.icon ? icon(el.dataset.icon) : '') + text); }; // Đổi chữ trên 1 nút (giữ biểu tượng của nút)
+  for (const id of ['btn-full', 'btn-tutor', 'btn-save', 'btn-new']) setText(id, $(id).textContent); // Gắn biểu tượng cho các nút menu chữ cố định
+  setHtml('btn-menu', icon('menu')); setHtml('info-close', icon('close')); // Nút Menu và nút đóng bảng chỉ còn biểu tượng
   return { renderToolbar, updateHud, say, confirm, showInfo, setText, closeAll, openTabFor, get infoBuilding() { return infoB; } }; // Các hàm cho file khác dùng
 } // Hết tạo giao diện

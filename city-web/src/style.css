@@ -59,3 +59,26 @@ button { font: inherit; color: inherit; cursor: pointer; } /* Nút dùng cùng f
 .pulse { animation: pulse 0.9s ease-in-out infinite alternate; box-shadow: 0 0 0 3px #ffd60a; } /* Nút được hướng dẫn chỉ vào thì nhấp nháy viền vàng */
 @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } } /* Phóng to thu nhỏ nhẹ */
 #hud button.has { background: #f4a261; } /* Nút Hằng ngày đổi màu khi còn nhiệm vụ chưa xong */
+.ico { width: 22px; height: 22px; flex: none; vertical-align: middle; } /* Biểu tượng pixel cỡ chuẩn */
+#hud span:not(.spacer), #hud button { display: inline-flex; align-items: center; gap: 5px; } /* Ô trên thanh: biểu tượng nằm cạnh số */
+#hud small { font-size: 11px; font-weight: 500; opacity: 0.75; margin-left: 2px; } /* Số phụ nhỏ (vàng/giờ, tiến độ cấp) */
+#hud span:not(.spacer) { cursor: pointer; padding: 4px 9px; } /* Chạm được để xem giải thích */
+#btn-menu { padding: 0 9px !important; } /* Nút Menu vuông gọn */
+.tool { min-width: 58px; padding: 4px 6px; gap: 2px; } /* Nút công cụ gọn hơn khi bỏ tên */
+.tool .ico { width: 28px; height: 28px; } /* Biểu tượng công cụ to hơn */
+.tool.bld { min-width: 64px; padding: 2px 4px; } /* Nút công trình */
+.tool .thumb { width: 46px; height: 46px; image-rendering: auto; } /* Ảnh 3D thu nhỏ */
+.tool em { position: absolute; top: 2px; left: 4px; font-size: 10px; font-style: normal; font-weight: 700; color: #5c6b62; } /* Cỡ công trình ở góc trên trái */
+.tool .lockico { position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; } /* Ổ khoá nhỏ ở góc trên phải */
+.tool.locked { opacity: 1; } /* Nút khoá không mờ cả nút nữa... */
+.tool.locked .thumb { filter: grayscale(1) brightness(0.8); opacity: 0.6; } /* ...chỉ ảnh xám đi */
+.tool small { font-weight: 600; } /* Giá đậm hơn cho dễ đọc */
+.tab { flex-direction: column; gap: 1px; padding: 4px 8px; } /* Tab: biểu tượng trên, số dưới */
+.tab .ico { width: 26px; height: 26px; } /* Biểu tượng tab */
+#info button { display: inline-flex; align-items: center; gap: 4px; } /* Nút trong bảng thông tin: biểu tượng cạnh số */
+#info button .ico { width: 18px; height: 18px; } /* Biểu tượng nhỏ trong nút bảng thông tin */
+#menu button { display: flex; align-items: center; gap: 8px; } /* Nút menu: biểu tượng cạnh chữ */
+#menu { display: grid; grid-template-columns: 1fr 1fr; max-width: 70vw; } /* Menu chia 2 cột cho thấp lại, không đè thanh công cụ */
+#menu button { min-height: 38px; font-size: 13px; } /* Nút menu gọn hơn */
+#info { padding-right: 40px; } /* Chừa chỗ cho nút X ở góc */
+#info-close { position: absolute; top: 4px; right: 4px; margin: 0 !important; min-height: 32px !important; padding: 0 6px !important; background: transparent !important; } /* Nút đóng nhỏ ở góc trên phải bảng */

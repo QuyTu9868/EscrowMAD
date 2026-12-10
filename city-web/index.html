@@ -16,17 +16,17 @@
     <span id="hud-energy"></span> <!-- Điện -->
     <span id="hud-level"></span> <!-- Cấp thành phố -->
     <span class="spacer"></span> <!-- Khoảng trống đẩy các nút sang phải -->
-    <button id="btn-daily">Hằng ngày</button> <!-- Nút mở nhiệm vụ hằng ngày -->
-    <button id="btn-menu">Menu</button> <!-- Nút mở menu -->
+    <button id="btn-daily" title="Nhiệm vụ hằng ngày"></button> <!-- Nút mở nhiệm vụ hằng ngày -->
+    <button id="btn-menu" title="Menu"></button> <!-- Nút mở menu -->
   </div> <!-- Hết thanh tài nguyên -->
   <div id="menu" hidden> <!-- Menu các nút phụ, ban đầu ẩn -->
-    <button id="btn-city"></button> <!-- Mua hoặc chuyển thành phố -->
-    <button id="btn-disaster"></button> <!-- Nút bật tắt thảm hoạ và trộm -->
-    <button id="btn-sound"></button> <!-- Nút bật tắt tiếng -->
-    <button id="btn-full">Toàn màn hình</button> <!-- Nút toàn màn hình -->
-    <button id="btn-tutor">Xem lại hướng dẫn</button> <!-- Chạy lại hướng dẫn chơi -->
-    <button id="btn-save">Lưu</button> <!-- Nút lưu -->
-    <button id="btn-new">Ván mới</button> <!-- Nút chơi lại -->
+    <button id="btn-city" data-icon="city"></button> <!-- Mua hoặc chuyển thành phố -->
+    <button id="btn-disaster" data-icon="disaster"></button> <!-- Nút bật tắt thảm hoạ và trộm -->
+    <button id="btn-sound" data-icon="sound"></button> <!-- Nút bật tắt tiếng -->
+    <button id="btn-full" data-icon="full">Toàn màn hình</button> <!-- Nút toàn màn hình -->
+    <button id="btn-tutor" data-icon="help">Xem lại hướng dẫn</button> <!-- Chạy lại hướng dẫn chơi -->
+    <button id="btn-save" data-icon="save">Lưu</button> <!-- Nút lưu -->
+    <button id="btn-new" data-icon="newgame">Ván mới</button> <!-- Nút chơi lại -->
   </div> <!-- Hết menu -->
   <div id="daily" hidden></div> <!-- Bảng nhiệm vụ hằng ngày, nội dung tạo bằng code -->
   <div id="tutor" hidden><p id="tutor-text"></p><button id="tutor-next">Tiếp</button><button id="tutor-skip">Bỏ qua</button></div> <!-- Bong bóng hướng dẫn chơi -->
@@ -42,7 +42,7 @@
     <div id="info-text"></div> <!-- Tên, Lv, sản lượng, kho vàng -->
     <button id="info-upgrade"></button> <!-- Nút nâng cấp -->
     <button id="info-sell"></button> <!-- Nút bán -->
-    <button id="info-close">Đóng</button> <!-- Nút đóng bảng -->
+    <button id="info-close" title="Đóng"></button> <!-- Nút đóng bảng -->
   </div> <!-- Hết bảng thông tin -->
   <div id="rotate-hint">Xoay ngang điện thoại để chơi</div> <!-- Lời nhắc khi điện thoại đang dọc -->
   <script type="module" src="./src/main.js"></script> <!-- Chạy code chính -->
