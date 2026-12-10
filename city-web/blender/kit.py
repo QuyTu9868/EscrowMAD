@@ -8,6 +8,7 @@ from mathutils import Matrix  # Ma trận để xoay và dời khối
 PARTS = []  # Danh sách các khối thân nhà (sẽ gộp lại và nướng bóng)
 GLASS = []  # Danh sách các khối kính (giữ riêng để ban đêm sáng đèn)
 MATS = {}  # Bộ nhớ vật liệu theo màu, màu nào tạo rồi thì dùng lại
+GROUP = ['body']  # Tên bộ phận đang vẽ (người có tay chân tách riêng để vung khi đi)
 
 
 def reset():  # Xoá sạch cảnh Blender để vẽ model mới
@@ -34,6 +35,7 @@ def mat(color, rough=0.8, glass=False):  # Lấy (hoặc tạo) vật liệu the
 
 def place(o, color, glass=False, rough=0.8):  # Gắn vật liệu và cho vào đúng danh sách
     o.data.materials.append(mat(color, rough, glass))  # Gắn vật liệu màu
+    o.vertex_groups.new(name=GROUP[0]).add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')  # Đánh dấu khối thuộc bộ phận nào
     (GLASS if glass else PARTS).append(o)  # Kính vào danh sách kính, còn lại vào thân
     return o  # Trả khối
 
@@ -81,6 +83,12 @@ def window(o, w, h, x, y, z, face='z', depth=0.03, frame='#f8f9fa', sill=True): 
         s = 1 if x > 0 else -1  # Hông phải hay hông trái
         box(0.01, h, w, '#cfe8ff', x - s * depth * 0.6, y, z, bev=0, glass=True)  # Kính lùi vào trong
         if sill: box(0.03, 0.014, w + 0.03, frame, x + s * 0.005, y - 0.014, z, bev=0.004)  # Bậu cửa
+
+
+def smooth(o):  # Làm mặt cong trông tròn mịn thay vì gãy khúc
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o  # Chọn riêng khối này
+    bpy.ops.object.shade_smooth()  # Bật bóng mịn
+    return o  # Trả khối
 
 
 def cyl(r, h, color, x=0, y=0, z=0, n=12, axis='y', bev=0.004):  # Khối trụ bán kính r cao h, mặc định dựng đứng
@@ -153,7 +161,7 @@ def join(objs, name):  # Gộp nhiều khối thành 1 khối
     return o  # Trả khối gộp
 
 
-def bake_and_export(path, tex=1024, samples=96):  # Nướng bóng khuất vào ảnh màu rồi xuất file .glb
+def bake_and_export(path, tex=1024, samples=96, pivots=None):  # Nướng bóng khuất vào ảnh màu rồi xuất file .glb; pivots = khớp xoay của từng bộ phận tách riêng
     body = join(PARTS, 'body')  # Gộp toàn bộ thân nhà
     glass = join(GLASS, 'glass') if GLASS else None  # Gộp toàn bộ kính
     bpy.ops.object.select_all(action='DESELECT'); body.select_set(True); bpy.context.view_layer.objects.active = body  # Chỉ chọn thân
@@ -180,6 +188,14 @@ def bake_and_export(path, tex=1024, samples=96):  # Nướng bóng khuất vào 
     nt.links.new(t.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color'])  # Nối ảnh vào màu nền
     nt.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.8  # Nhám
     body.data.materials.clear(); body.data.materials.append(base)  # Thay hết vật liệu cũ bằng 1 vật liệu ảnh
-    bpy.ops.object.select_all(action='DESELECT'); body.select_set(True)  # Chọn thân
-    if glass: glass.select_set(True)  # Chọn kính
+    for name, (px, py, pz) in (pivots or {}).items():  # Tách từng bộ phận (tay, chân) ra thành khối riêng
+        bpy.ops.object.select_all(action='DESELECT'); body.select_set(True); bpy.context.view_layer.objects.active = body  # Chọn thân
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT')  # Vào chế độ sửa, bỏ chọn hết
+        body.vertex_groups.active_index = body.vertex_groups[name].index; bpy.ops.object.vertex_group_select()  # Chọn các đỉnh thuộc bộ phận này
+        bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')  # Tách ra khối mới
+        part = [o for o in bpy.context.selected_objects if o != body][0]; part.name = name  # Khối vừa tách, đặt tên bộ phận
+        bpy.ops.object.select_all(action='DESELECT'); part.select_set(True); bpy.context.view_layer.objects.active = part  # Chọn riêng bộ phận
+        bpy.context.scene.cursor.location = (px, -pz, py)  # Đặt con trỏ tại khớp (vai hoặc hông)
+        bpy.ops.object.origin_set(type='ORIGIN_CURSOR')  # Dời gốc xoay của bộ phận về khớp
+    bpy.ops.object.select_all(action='SELECT')  # Chọn tất cả để xuất
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_image_format='JPEG', export_jpeg_quality=88)  # Xuất file .glb (ảnh nén JPEG cho nhẹ)
