@@ -1,0 +1,42 @@
+# Tự động đăng game lên GitHub Pages mỗi khi đẩy code lên nhánh main
+# Cách dùng: chép file này vào repo game, đặt ở .github/workflows/github-pages.yml (xem README mục "Đưa game lên web")
+name: Dang game len GitHub Pages # Tên hiện trong tab Actions
+
+on: # Khi nào chạy
+  push: # Khi đẩy code
+    branches: [main] # Chỉ nhánh main
+  workflow_dispatch: # Cho phép bấm chạy tay trong tab Actions
+
+permissions: # Quyền cần để đăng trang
+  contents: read # Đọc code
+  pages: write # Ghi lên GitHub Pages
+  id-token: write # Xác minh danh tính khi đăng
+
+concurrency: # Chỉ chạy 1 lần đăng một lúc
+  group: pages # Nhóm chung
+  cancel-in-progress: true # Lần mới huỷ lần cũ đang chạy
+
+jobs: # Các việc cần làm
+  build: # Việc 1: build game
+    runs-on: ubuntu-latest # Chạy trên máy Linux của GitHub
+    steps: # Các bước
+      - uses: actions/checkout@v7 # Tải code về
+      - uses: actions/setup-node@v7 # Cài Node
+        with: # Tuỳ chọn
+          node-version: 22 # Node bản 22
+          cache: npm # Lưu đệm thư viện cho lần sau nhanh hơn
+      - run: npm ci # Cài thư viện đúng theo package-lock.json
+      - run: npm run build # Build game ra thư mục dist
+      - uses: actions/configure-pages@v6 # Chuẩn bị GitHub Pages
+      - uses: actions/upload-pages-artifact@v5 # Gói thư mục dist để đăng
+        with: # Tuỳ chọn
+          path: dist # Thư mục cần đăng
+  deploy: # Việc 2: đăng lên web
+    needs: build # Chờ build xong
+    runs-on: ubuntu-latest # Máy Linux của GitHub
+    environment: # Môi trường Pages
+      name: github-pages # Tên cố định
+      url: ${{ steps.deployment.outputs.page_url }} # Link trang sau khi đăng
+    steps: # Các bước
+      - id: deployment # Đặt tên bước để lấy link
+        uses: actions/deploy-pages@v5 # Đăng lên GitHub Pages

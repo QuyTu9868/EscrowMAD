@@ -44,3 +44,18 @@ button { font: inherit; color: inherit; cursor: pointer; } /* Nút dùng cùng f
 #info-upgrade { background: #2f5d46 !important; color: #fff; } /* Nút nâng cấp màu xanh đậm */
 #info-upgrade:disabled { opacity: 0.45; } /* Không nâng được thì mờ đi */
 #info-sell { background: #ffe3e3 !important; color: #c92a2a; } /* Nút bán màu đỏ nhạt */
+#menu { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 52px; display: flex; flex-direction: column; gap: 6px; background: #fffffff2; border-radius: 12px; padding: 10px; box-shadow: 0 6px 20px #0003; z-index: 6; } /* Menu dọc ở góc phải */
+#menu[hidden], #daily[hidden], #tutor[hidden] { display: none; } /* Ẩn khi không dùng */
+#menu button { min-height: 40px; border: 0; border-radius: 10px; background: #e9ecef; font-weight: 600; padding: 0 14px; text-align: left; } /* Nút trong menu */
+#daily { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 52px; width: 260px; background: #fffffff2; border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 20px #0003; font-size: 13px; z-index: 6; } /* Bảng nhiệm vụ hằng ngày */
+#daily .task { margin: 6px 0; } /* 1 dòng nhiệm vụ */
+#daily .bar { height: 6px; background: #e9ecef; border-radius: 3px; overflow: hidden; margin-top: 3px; } /* Thanh tiến độ nền xám */
+#daily .bar i { display: block; height: 100%; background: #f4a261; } /* Phần đã làm màu cam */
+#daily .done { color: #2b8a3e; font-weight: 700; } /* Nhiệm vụ đã xong màu xanh */
+#tutor { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(560px, 80vw); background: #1f2d24f2; color: #fff; border: 2px solid #ffd60a; border-radius: 14px; padding: 10px 14px; z-index: 5; text-align: center; } /* Bong bóng hướng dẫn phía trên thanh công cụ */
+#tutor p { margin: 0 0 8px; font-size: 14px; } /* Chữ hướng dẫn */
+#tutor button { min-height: 36px; margin: 0 4px; border: 0; border-radius: 10px; padding: 0 14px; font-weight: 600; } /* Nút trong bong bóng */
+#tutor-next { background: #ffd60a; } /* Nút Tiếp màu vàng */
+.pulse { animation: pulse 0.9s ease-in-out infinite alternate; box-shadow: 0 0 0 3px #ffd60a; } /* Nút được hướng dẫn chỉ vào thì nhấp nháy viền vàng */
+@keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } } /* Phóng to thu nhỏ nhẹ */
+#hud button.has { background: #f4a261; } /* Nút Hằng ngày đổi màu khi còn nhiệm vụ chưa xong */

@@ -26,6 +26,11 @@
 - Hiệu ứng: dùng thư viện pixelfx (github.com/patch-gg/pixelfx, MIT) theo yêu cầu người làm (12/2026). Hiệu ứng pixel art đặt trong cảnh 3D low-poly. Chữ trên bảng hiệu ứng viết không dấu vì font pixel không có dấu.
 - Thảm hoạ (quyết 12/2026, người làm yêu cầu): cháy nhà, bão, động đất. Từ cấp 2, 3 tới 6 phút 1 lần, có nút Bật/Tắt. Trạm cứu hoả tự dập lửa trong bán kính 10 ô.
 - Đóng gói app Android: dùng Capacitor, build trên PC (cách B, quyết 12/2026).
+- Minigame: Bắt trộm (quyết 12/2026). Trộm chạy trên đường, chạm để bắt.
+- Thành phố 2: mở ở cấp 5, giá 10000 vàng, dữ liệu riêng (quyết 12/2026).
+- Âm thanh: dùng file miễn phí (Kenney CC0), thả vào public/sounds (quyết 12/2026). Môi trường Claude bị chặn tải, người làm tự tải trên PC.
+- Web công khai: repo riêng cho game + GitHub Actions, người làm làm trên PC (quyết 12/2026).
+- Ngày đêm 10 phút 1 vòng, nhiệm vụ hằng ngày 3 cái, hướng dẫn chơi lần đầu 8 bước (Claude tự quyết theo yêu cầu "làm hết").
+- Cân bằng: chỉnh theo mô phỏng; nhà cấp cao lời hơn trên mỗi ô, giá đất tăng theo bình phương số mảnh.
 
 ## Hoãn lại (chưa làm ở bản 1)
-- Minigame: thêm dần về sau.

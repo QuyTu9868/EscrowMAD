@@ -30,6 +30,12 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
   - Cháy nhà: chạm vào nhà đang cháy để dập (30 vàng). Không dập trong 20 giây thì sập (mất cả vàng đang chờ), lửa có thể lan. Có Trạm cứu hoả trong vòng 10 ô thì tự dập sau 4 giây.
   - Bão: 25 giây, điện còn 50%, sản lượng vàng còn 70%.
   - Động đất: phá 2 tới 5 ô đường, có thể làm khu phố mất nối cao tốc.
+- **Kẻ trộm (minigame)**: từ cấp 2, cứ 4 tới 8 phút có 1 tên trộm đồ đen (có dấu "!" đỏ trên đầu) chạy trên đường. Chạm trúng trong 25 giây được thưởng 100 + 60 x cấp. Để thoát thì mất 5% vàng (tối đa 500). Nút "Thảm hoạ, trộm" trong Menu tắt cả hai.
+- **Nhiệm vụ hằng ngày**: nút "Hằng ngày" (màu cam khi còn việc). Mỗi ngày 3 nhiệm vụ mới, thưởng theo cấp, xong tự nhận.
+- **Thành phố 2**: Menu > "Mở Thành phố 2" khi đạt cấp 5, giá 10000 vàng. Mỗi thành phố có đất, nhà, vàng, cấp riêng. Thành phố không mở vẫn sinh vàng.
+- **Ngày đêm**: 10 phút 1 vòng. Ban đêm cửa sổ và đèn xe sáng vàng.
+- **Hướng dẫn**: tự chạy ở ván đầu tiên. Xem lại: Menu > "Xem lại hướng dẫn".
+- **Âm thanh**: Menu > "Âm thanh: Bật/Tắt". Cần thả file vào `public/sounds/` (xem mục Âm thanh bên dưới).
 - Game tự lưu 15 giây 1 lần và khi rời trang. Save cũ được chuyển sang luật mới: công trình không còn vừa chỗ (vì cỡ mới) được hoàn đủ vàng.
 
 ## Các file (muốn sửa gì thì mở file nào)
@@ -44,7 +50,10 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 | `src/effects.js` | Hiệu ứng pixel art từ thư viện pixelfx. Muốn đổi hiệu ứng: đổi dòng `import` ở đầu file (danh sách 244 hiệu ứng: `node_modules/pixelfx/docs/CATALOG.md`). |
 | `src/ui.js`, `src/style.css`, `index.html` | Giao diện: thanh tài nguyên, nút công cụ, thông báo. |
 | `src/save.js` | Lưu và tải (localStorage), có lớp `cities` cho thành phố thứ hai sau này. |
-| `src/main.js` | Nối mọi thứ lại và chạy vòng lặp game. |
+| `src/main.js` | Nối mọi thứ lại và chạy vòng lặp game, ngày đêm, thành phố 2. |
+| `src/tutorial.js` | Các bước hướng dẫn chơi lần đầu. |
+| `src/sound.js`, `public/sounds/` | Âm thanh. Danh sách tên file cần có: `public/sounds/README.txt`. |
+| `deploy/github-pages.yml` | File tự động đăng game lên GitHub Pages (chép sang repo game riêng). |
 
 ## Trạng thái checkpoint (chờ người làm kiểm tra trên điện thoại)
 - CP0: Vite + Three.js, màn ngang, có lời nhắc xoay máy. Chưa thử mở qua LAN từ PC.
@@ -60,8 +69,24 @@ Game xây thành phố 3D low-poly chạy trên trình duyệt điện thoại, 
 - CP11, CP15: 28 công trình chia 4 tab (Nhà ở, Kinh doanh, Điện, Công cộng), 7 cấp. CP12: 36 nhiệm vụ. CP13: 3 thảm hoạ có nút bật tắt.
 - CP16: hiệu ứng pixelfx.
 - CP17: cao tốc 6 làn, đường phải nối cao tốc, công trình 1x1 tới 4x4 theo cấp, kho vàng chạm để nhận, tính offline, nâng cấp Lv1-5, bán, người xe phản ứng theo sự kiện.
+- CP18 (cân bằng): giá và sản lượng chỉnh theo mô phỏng người chơi. Chơi mỗi phút: cấp 7 sau khoảng 7,5 giờ. Ghé mỗi 30 phút: khoảng 10,5 giờ. Ghé mỗi 2 giờ: cấp 6 sau khoảng 28 giờ.
+- CP19 hướng dẫn, CP21 ngày đêm, CP22 nhiệm vụ hằng ngày, CP23 thành phố 2, CP24 Bắt trộm: xong, chờ thử.
+- CP20 âm thanh: code xong, CHƯA có file âm thanh (mạng ở môi trường Claude bị chặn kenney.nl). Lên PC thả file vào `public/sounds/`.
 - CP14: chờ PC, xem mục "Đóng gói app Android" bên dưới.
-- CP10: chưa làm GitHub Pages (sẽ làm công khai code). Tạm thời chơi qua link trang riêng tư trên claude.ai.
+- CP10: đã có file tự động đăng, chờ PC làm theo mục "Đưa game lên web". Tạm thời chơi qua link trang riêng tư trên claude.ai.
+
+## Âm thanh (làm trên PC)
+1. Vào kenney.nl, tải các gói miễn phí (giấy phép CC0, không cần ghi nguồn): Interface Sounds, Impact Sounds, RPG Audio, Music Jingles. Nhạc nền có thể lấy gói Music Loops hoặc bất kỳ nhạc CC0 nào.
+2. Nghe thử, chọn file hợp, đổi tên theo danh sách trong `public/sounds/README.txt` (ví dụ tiếng đồng xu đổi thành `coin.ogg`), thả vào `public/sounds/`.
+3. `npm run dev` để nghe thử. Thiếu file nào thì chỗ đó im lặng, không lỗi.
+
+## Đưa game lên web (GitHub Pages, làm trên PC)
+Repo EscrowMAD đã dùng Pages cho việc khác, nên tạo repo riêng cho game:
+1. Trên github.com bấm New repository, tên ví dụ `thanh-pho-nho`, chọn **Public** (Pages miễn phí cần repo công khai), bấm Create.
+2. Chép toàn bộ thư mục `city-web` (trừ `node_modules` và `dist`) vào repo mới, rồi chép `deploy/github-pages.yml` thành `.github/workflows/github-pages.yml`.
+3. Đẩy lên nhánh `main`: `git init`, `git add .`, `git commit -m "Game"`, `git branch -M main`, `git remote add origin https://github.com/<tên bạn>/thanh-pho-nho.git`, `git push -u origin main`.
+4. Trong repo mới: Settings > Pages > Source chọn **GitHub Actions**.
+5. Vào tab Actions chờ dấu xanh (khoảng 1 phút). Link chơi: `https://<tên bạn>.github.io/thanh-pho-nho/`. Mỗi lần đẩy code mới lên main, trang tự cập nhật.
 
 ## Đóng gói app Android (APK) trên PC
 Đã chạy thử các lệnh dưới đây trên máy cloud tới bước tạo project Android. Bước build APK cần Android SDK nên làm trên PC.

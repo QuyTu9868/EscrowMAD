@@ -1,5 +1,5 @@
 // Luật của thành phố: dữ liệu, đặt và bán công trình, làm đường, cao tốc, sản xuất vàng, nâng cấp, mua đất. File này không vẽ gì
-import { BUILDINGS, ROAD_COST, PLOT_BASE_PRICE, START_MONEY, GROW_EVERY, SELL_REFUND, UPGRADE, LEVELS, MISSIONS, DISASTER } from './data/buildings.js'; // Lấy số liệu từ file dữ liệu
+import { BUILDINGS, ROAD_COST, PLOT_BASE_PRICE, START_MONEY, GROW_EVERY, SELL_REFUND, UPGRADE, LEVELS, MISSIONS, DISASTER, THIEF, DAILY } from './data/buildings.js'; // Lấy số liệu từ file dữ liệu
 
 export const MAP_SIZE = 500; // Bản đồ danh nghĩa 500x500 ô (chỉ lưu ô có đồ)
 export const CAP_SIZE = 100; // Vùng chơi được tối đa 100x100 ô
@@ -16,11 +16,11 @@ const DEFS = new Map(BUILDINGS.map((d) => [d.id, d])); // Bảng tra loại côn
 export const getDef = (id) => DEFS.get(id); // Hàm lấy thông tin 1 loại công trình theo id
 
 export function newCityData(name) { // Tạo dữ liệu cho 1 thành phố mới tinh
-  return { name, money: START_MONEY, level: 1, plots: ['2,2'], roads: [], buildings: [], missionIndex: 0, disastersOn: true, stats: { firesOut: 0, bestCollect: 0, maxLv: 1 } }; // Có sẵn mảnh đất giữa (2,2), chưa có đường và nhà, đang ở nhiệm vụ đầu, bật thảm hoạ
+  return { name, money: START_MONEY, level: 1, plots: ['2,2'], roads: [], buildings: [], missionIndex: 0, disastersOn: true, stats: { firesOut: 0, bestCollect: 0, maxLv: 1, thieves: 0 }, daily: null }; // Có sẵn mảnh đất giữa (2,2), chưa có đường và nhà, đang ở nhiệm vụ đầu, bật thảm hoạ
 } // Hết hàm tạo dữ liệu mới
 
 export function createCity(data) { // Dựng thành phố đang chơi từ dữ liệu đã lưu
-  const city = { name: data.name, money: data.money, level: data.level, plots: new Set(data.plots), roads: new Set(), connected: new Set(), buildings: new Map(), tiles: new Map(), nextId: 1, population: 0, energyMade: 0, energyUsed: 0, timers: { grow: 0, disaster: randomGap() }, missionIndex: data.missionIndex || 0, disastersOn: data.disastersOn !== false, stats: { firesOut: 0, bestCollect: 0, maxLv: 1, ...data.stats }, fires: new Map(), storm: 0, refunded: 0 }; // Gom mọi thông tin thành phố vào 1 object (save cũ thiếu trường mới thì dùng giá trị mặc định)
+  const city = { name: data.name, money: data.money, level: data.level, plots: new Set(data.plots), roads: new Set(), connected: new Set(), buildings: new Map(), tiles: new Map(), nextId: 1, population: 0, energyMade: 0, energyUsed: 0, timers: { grow: 0, disaster: randomGap(), thief: thiefGap() }, thief: null, daily: data.daily || null, missionIndex: data.missionIndex || 0, disastersOn: data.disastersOn !== false, stats: { firesOut: 0, bestCollect: 0, maxLv: 1, thieves: 0, ...data.stats }, fires: new Map(), storm: 0, refunded: 0 }; // Gom mọi thông tin thành phố vào 1 object (save cũ thiếu trường mới thì dùng giá trị mặc định)
   for (const [x, z] of data.roads) if (!isHighway(x, z)) city.roads.add(key(x, z)); // Nạp lại từng ô đường (ô đường cũ nằm trên cao tốc thì bỏ)
   for (const s of data.buildings) { // Nạp lại từng công trình
     const def = getDef(s.type); // Loại công trình
@@ -35,7 +35,7 @@ export function createCity(data) { // Dựng thành phố đang chơi từ dữ 
 } // Hết hàm dựng thành phố
 
 export function toData(city) { // Đổi thành phố đang chơi thành dữ liệu gọn để lưu
-  return { name: city.name, money: Math.floor(city.money), level: city.level, plots: [...city.plots], roads: [...city.roads].map(parseKey), buildings: [...city.buildings.values()].map((b) => ({ type: b.type, x: b.x, z: b.z, people: b.people, lv: b.lv, stored: Math.floor(b.stored * 10) / 10, spent: b.spent })), missionIndex: city.missionIndex, disastersOn: city.disastersOn, stats: city.stats }; // Chỉ lưu thứ cần thiết, ô trống không lưu
+  return { name: city.name, money: Math.floor(city.money), level: city.level, plots: [...city.plots], roads: [...city.roads].map(parseKey), buildings: [...city.buildings.values()].map((b) => ({ type: b.type, x: b.x, z: b.z, people: b.people, lv: b.lv, stored: Math.floor(b.stored * 10) / 10, spent: b.spent })), missionIndex: city.missionIndex, disastersOn: city.disastersOn, stats: city.stats, daily: city.daily, savedAt: Date.now() }; // Chỉ lưu (kèm giờ lưu để tính offline riêng từng thành phố) thứ cần thiết, ô trống không lưu
 } // Hết hàm đổi ra dữ liệu
 
 export const inCap = (x, z) => x >= CAP_START && z >= CAP_START && x < CAP_START + CAP_SIZE && z < CAP_START + CAP_SIZE; // Ô có nằm trong vùng 100x100 không
@@ -87,6 +87,7 @@ export function placeBuilding(city, type, x0, z0) { // Người chơi đặt cô
   if (reason) return { reason }; // Không được thì trả lý do
   city.money -= def.cost; // Trừ vàng
   const b = insertBuilding(city, type, x0, z0, {}); // Thêm công trình, chưa có dân
+  dailyAdd(city, 'buildCount', 1); // Tính cho nhiệm vụ hằng ngày
   b.rot = facingOf(city, b); // Quay mặt tiền về phía đường
   return { building: b }; // Trả về công trình mới
 } // Hết hàm đặt
@@ -130,6 +131,7 @@ export function placeRoadLine(city, x1, z1, x2, z2) { // Làm đường từ ô 
     city.money -= ROAD_COST; city.roads.add(k); added.push(k); // Trừ vàng, thêm đường, ghi lại ô mới
   } // Hết duyệt ô
   computeConnected(city); // Tính lại đường nào nối cao tốc
+  dailyAdd(city, 'roadCount', added.length); // Tính cho nhiệm vụ hằng ngày
   return { added, reason }; // Trả về các ô đã làm và lý do dừng
 } // Hết hàm làm đường
 
@@ -215,6 +217,7 @@ export function collect(city, b) { // Người chơi chạm để nhận vàng �
   if (amount <= 0) return 0; // Chưa có gì thì thôi
   b.stored -= amount; city.money += amount; // Chuyển vàng vào túi
   city.stats.bestCollect = Math.max(city.stats.bestCollect, amount); // Ghi lần nhận nhiều nhất (cho nhiệm vụ)
+  dailyAdd(city, 'collectSum', amount); dailyAdd(city, 'collectTaps', 1); // Tính cho nhiệm vụ hằng ngày
   return amount; // Trả về số đã nhận
 } // Hết hàm nhận vàng
 
@@ -228,6 +231,7 @@ export function upgrade(city, b) { // Nâng cấp 1 công trình, trả lý do n
   if (city.money < c) return 'Không đủ vàng (cần ' + c + ')'; // Thiếu vàng
   city.money -= c; b.spent += c; b.lv++; // Trừ vàng, cộng vào tổng đã bỏ ra, lên Lv
   city.stats.maxLv = Math.max(city.stats.maxLv, b.lv); // Ghi Lv cao nhất từng đạt (cho nhiệm vụ)
+  dailyAdd(city, 'upgradeCount', 1); // Tính cho nhiệm vụ hằng ngày
   recount(city); // Điện có thể tăng
   return null; // Thành công
 } // Hết hàm nâng cấp
@@ -247,12 +251,14 @@ export function tick(city, dt) { // Chạy thành phố theo thời gian, dt là
   produce(city, dt); // Các công trình sinh vàng vào kho riêng, chờ người chơi chạm nhận
   while (city.level < LEVELS.length && city.population >= LEVELS[city.level]) { city.level++; events.push({ type: 'levelUp', level: city.level }); } // Đủ dân thì lên cấp (cấp không bao giờ tụt)
   checkMission(city, events); // Kiểm tra nhiệm vụ
+  checkDaily(city, events); // Kiểm tra nhiệm vụ hằng ngày
+  thiefTick(city, dt, events); // Chạy minigame Bắt trộm
   disasters(city, dt, events); // Chạy thảm hoạ
   return events; // Trả về các sự kiện
 } // Hết hàm chạy thành phố
 
 export const nextLevelPop = (city) => LEVELS[city.level]; // Số dân cần cho cấp tiếp theo (undefined nếu đã tối đa)
-export const plotPrice = (city) => PLOT_BASE_PRICE * city.plots.size; // Giá mảnh đất kế tiếp: càng nhiều mảnh càng đắt
+export const plotPrice = (city) => PLOT_BASE_PRICE * city.plots.size * city.plots.size; // Giá mảnh đất kế tiếp: tăng theo bình phương số mảnh đã có
 
 export function checkBuyPlot(city, px, pz) { // Kiểm tra mua được mảnh đất (px, pz) không
   if (px < 0 || pz < 0 || px >= PLOTS_PER_SIDE || pz >= PLOTS_PER_SIDE) return 'Ngoài giới hạn 100x100'; // Ra ngoài vùng tối đa
@@ -291,6 +297,7 @@ export function missionProgress(city, m) { // Đếm tiến độ của 1 nhiệ
   if (m.type === 'firesOut') return city.stats.firesOut; // Số đám cháy đã dập
   if (m.type === 'collect') return city.stats.bestCollect; // Lần nhận vàng nhiều nhất
   if (m.type === 'upgrade') return city.stats.maxLv; // Lv cao nhất từng nâng
+  if (m.type === 'thieves') return city.stats.thieves; // Số tên trộm đã bắt
   return 0; // Loại lạ thì coi như 0
 } // Hết hàm tiến độ
 
@@ -345,3 +352,55 @@ function disasters(city, dt, events) { // Chạy thảm hoạ mỗi khung hình
   city.timers.disaster = randomGap(); // Hẹn lần sau
   startDisaster(city, pickOne(['fire', 'fire', 'storm', 'quake']), events); // Chọn ngẫu nhiên (cháy hay gặp hơn)
 } // Hết hàm thảm hoạ
+
+function thiefGap() { return THIEF.minGap + Math.random() * (THIEF.maxGap - THIEF.minGap); } // Thời gian ngẫu nhiên tới tên trộm sau
+export const thiefReward = (city) => THIEF.reward + THIEF.rewardPerLevel * city.level; // Thưởng khi bắt được trộm
+
+export function startThief(city, events) { // Cho 1 tên trộm xuất hiện
+  if (city.thief || city.connected.size < THIEF.minRoads) return; // Đang có trộm hoặc ít đường quá thì thôi
+  city.thief = { time: THIEF.escapeTime }; events.push({ type: 'thief' }); // Bắt đầu đếm ngược và báo giao diện
+} // Hết hàm xuất hiện trộm
+
+function thiefTick(city, dt, events) { // Chạy minigame Bắt trộm mỗi khung hình
+  if (city.thief) { // Đang có trộm
+    city.thief.time -= dt; if (city.thief.time > 0) return; // Còn thời gian thì chờ
+    const lost = Math.min(THIEF.stealMax, Math.floor(city.money * THIEF.stealRate)); city.money -= lost; city.thief = null; // Trộm thoát, lấy đi 1 ít vàng
+    events.push({ type: 'thiefEscaped', lost }); return; // Báo giao diện
+  } // Hết phần đang có trộm
+  if (!city.disastersOn || city.level < THIEF.minLevel) return; // Tắt sự kiện (dùng chung nút Thảm hoạ) hoặc chưa đủ cấp thì không có trộm
+  city.timers.thief -= dt; if (city.timers.thief > 0) return; // Chưa tới giờ
+  city.timers.thief = thiefGap(); startThief(city, events); // Hẹn lần sau và cho trộm xuất hiện
+} // Hết hàm chạy trộm
+
+export function catchThief(city) { // Người chơi chạm trúng trộm, trả về số vàng thưởng
+  if (!city.thief) return 0; // Không có trộm thì thôi
+  const gold = thiefReward(city); city.money += gold; city.thief = null; city.stats.thieves++; dailyAdd(city, 'thieves', 1); // Thưởng, xoá trộm, đếm thành tích
+  return gold; // Trả về thưởng
+} // Hết hàm bắt trộm
+
+export const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }; // Ngày hôm nay theo lịch máy, dạng "2026-12-10"
+
+function makeDaily(city, day) { // Tạo 3 nhiệm vụ hằng ngày cho 1 ngày
+  let seed = [...day].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7); // Số mầm lấy từ ngày, cùng ngày thì ra cùng nhiệm vụ
+  const rnd = () => { seed = (seed * 1103515245 + 12345) >>> 0; return (seed >>> 8) / 16777216; }; // Bộ sinh số ngẫu nhiên đơn giản theo mầm
+  const pool = DAILY.pool.filter((t) => city.level >= (t.minLevel || 1)), tasks = []; // Các kiểu ra được ở cấp hiện tại
+  while (tasks.length < DAILY.count && pool.length) { // Chọn đủ 3 kiểu khác nhau
+    const t = pool.splice(Math.floor(rnd() * pool.length), 1)[0], n = t.n + t.perLevel * (city.level - 1); // Lấy ngẫu nhiên 1 kiểu, tính số cần đạt theo cấp
+    tasks.push({ type: t.type, text: t.text.replace('{n}', n), target: n, reward: Math.round(t.gold * (1 + DAILY.rewardPerLevel * (city.level - 1))), count: 0, done: false }); // Ghi nhiệm vụ
+  } // Hết chọn
+  return { day, tasks }; // Trả về bộ nhiệm vụ của ngày
+} // Hết hàm tạo nhiệm vụ ngày
+
+export function ensureDaily(city) { // Sang ngày mới thì đổi bộ nhiệm vụ hằng ngày
+  const day = todayKey(); if (!city.daily || city.daily.day !== day) city.daily = makeDaily(city, day); // Chưa có hoặc đã cũ thì tạo mới
+  return city.daily; // Trả về bộ hiện tại
+} // Hết hàm đảm bảo nhiệm vụ ngày
+
+function dailyAdd(city, type, n) { // Cộng tiến độ cho nhiệm vụ hằng ngày cùng kiểu
+  if (!n) return; const d = ensureDaily(city); // Không có gì để cộng thì thôi
+  for (const t of d.tasks) if (t.type === type && !t.done) t.count += n; // Cộng vào nhiệm vụ chưa xong
+} // Hết hàm cộng tiến độ
+
+function checkDaily(city, events) { // Nhiệm vụ hằng ngày nào đủ thì tự thưởng
+  for (const t of ensureDaily(city).tasks) if (!t.done && t.count >= t.target) { t.done = true; city.money += t.reward; events.push({ type: 'daily', task: t }); } // Đủ thì đánh dấu xong, cộng thưởng, báo giao diện
+} // Hết hàm kiểm tra nhiệm vụ ngày

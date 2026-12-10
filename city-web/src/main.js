@@ -1,16 +1,19 @@
 // File chính: tạo cảnh 3D, nối các phần (luật, vẽ, camera, người xe, giao diện, save) và chạy vòng lặp game
 import * as THREE from 'three'; // Thư viện vẽ 3D
-import { createCity, toData, tick, newCityData, isOwned, footprintStart, checkPlace, placeBuilding, placeRoadLine, removeAt, buildingAt, refreshFacing, hasRoad, needsRoad, getDef, checkBuyPlot, buyPlot, plotPrice, extinguish, startDisaster, collect, upgrade, sellValue, capOf, applyOffline, isHighway, CAP_START, PLOT, key } from './state.js'; // Luật thành phố
+import { createCity, toData, tick, newCityData, isOwned, footprintStart, checkPlace, placeBuilding, placeRoadLine, removeAt, buildingAt, refreshFacing, hasRoad, needsRoad, getDef, checkBuyPlot, buyPlot, plotPrice, extinguish, startDisaster, collect, upgrade, sellValue, capOf, applyOffline, isHighway, catchThief, CAP_START, PLOT, key } from './state.js'; // Luật thành phố
 import { createWorld, worldToTile, tileToWorld } from './world.js'; // Phần vẽ thế giới
 import { createCameraControls } from './camera.js'; // Camera cảm ứng
 import { createAgents } from './agents.js'; // Người và xe
 import { createUI } from './ui.js'; // Giao diện
 import { loadSave, newSave, writeSave } from './save.js'; // Lưu và tải
 import { createEffects } from './effects.js'; // Hiệu ứng pixel art (pixelfx)
-import { BUILDINGS, DISASTER } from './data/buildings.js'; // Danh sách công trình và số liệu thảm hoạ
+import { BUILDINGS, DISASTER, SECOND_CITY, DAY_LENGTH, THIEF } from './data/buildings.js'; // Danh sách công trình, số liệu thảm hoạ, thành phố 2, ngày đêm, trộm
+import { createSound } from './sound.js'; // Âm thanh
+import { createTutorial, giftGold } from './tutorial.js'; // Hướng dẫn chơi lần đầu
+import { setNight } from './models.js'; // Bật đèn cửa sổ ban đêm
 
 const scene = new THREE.Scene(); // Sân khấu chứa mọi thứ
-scene.background = new THREE.Color('#9fd3e8'); // Màu trời xanh nhạt
+scene.background = new THREE.Color('#9fd3e8'); // Màu trời xanh nhạt (đổi theo ngày đêm trong updateSky)
 const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 800); // Camera góc nhìn 40 độ, thấy từ 1 tới 800 đơn vị
 const renderer = new THREE.WebGLRenderer({ antialias: true }); // Máy vẽ dùng card đồ hoạ, làm mịn cạnh
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Nét tối đa gấp 2 để đỡ nóng máy
@@ -33,11 +36,18 @@ const startCenter = () => tileToWorld(CAP_START + 2 * PLOT + PLOT / 2, CAP_START
 controls.reset(startCenter().x - 0.5, startCenter().z - 0.5); // Đưa camera về giữa mảnh đất ban đầu
 
 let tool = 'look', roadStart = null; // Công cụ đang chọn, điểm đầu khi làm đường
-const ui = createUI({ onUpgrade: doUpgrade, onSell: (b) => askSell(b), onTool: selectTool, onSave: () => ui.say(saveNow() ? 'Đã lưu' : 'Không lưu được: trình duyệt chặn bộ nhớ'), onNew: () => ui.confirm('Xoá thành phố hiện tại và chơi lại từ đầu?', newGame), onDisasterToggle: () => { city.disastersOn = !city.disastersOn; ui.updateHud(city); ui.say('Thảm hoạ ngẫu nhiên: ' + (city.disastersOn ? 'Bật' : 'Tắt')); } }); // Tạo giao diện và nối các nút
-ui.renderToolbar(city, tool); ui.updateHud(city); // Vẽ thanh công cụ và tài nguyên lần đầu
-if (!loaded) ui.say('Mẹo: làm đường nối ra cao tốc lớn ở mép dưới, rồi đặt Nhà xanh sát đường. Chạm nhà để nhận vàng', 7000); // Lần đầu chơi thì gợi ý cách bắt đầu
+const ui = createUI({ onSound: () => { const m = sound.toggle(); updateMenuText(); ui.say('Âm thanh: ' + (m ? 'Tắt' : 'Bật')); }, onCity: cityButton, onTutor: () => tutor.start(), onUpgrade: doUpgrade, onSell: (b) => askSell(b), onTool: selectTool, onSave: () => ui.say(saveNow() ? 'Đã lưu' : 'Không lưu được: trình duyệt chặn bộ nhớ'), onNew: () => ui.confirm('Xoá thành phố hiện tại và chơi lại từ đầu?', newGame), onDisasterToggle: () => { city.disastersOn = !city.disastersOn; ui.updateHud(city); ui.say('Thảm hoạ và trộm: ' + (city.disastersOn ? 'Bật' : 'Tắt')); } }); // Tạo giao diện và nối các nút
+const sound = createSound(); // Bộ phát âm thanh (file trong public/sounds, chưa có file thì im lặng)
+const tutor = createTutorial({ get: () => ({ city, tool }), mark: (x, z) => world.showHighlight(x, z, 1, '#ffd60a'), gift: () => giftGold(city), openTab: (id) => ui.openTabFor(id), onEnd: () => { save.tutorialDone = true; } }); // Bộ hướng dẫn chơi
+function updateMenuText() { // Ghi chữ cho các nút trong menu
+  ui.setText('btn-sound', 'Âm thanh: ' + (sound.muted ? 'Tắt' : 'Bật')); // Nút tiếng
+  const other = save.currentCity === 'city1' ? 'city2' : 'city1'; // Thành phố còn lại
+  ui.setText('btn-city', save.cities.city2 ? 'Sang ' + save.cities[other].name : 'Mở Thành phố 2 (cấp ' + SECOND_CITY.level + ', ' + SECOND_CITY.cost + ' vàng)'); // Nút thành phố 2
+} // Hết ghi chữ menu
+ui.renderToolbar(city, tool); ui.updateHud(city); updateMenuText(); // Vẽ thanh công cụ, tài nguyên và menu lần đầu
+if (!loaded) tutor.start(); // Lần đầu chơi thì chạy hướng dẫn
 else { // Có save cũ
-  const away = save.savedAt ? (Date.now() - save.savedAt) / 1000 : 0, got = applyOffline(city, away); // Tính thời gian vắng mặt và phần vàng sinh ra trong lúc đó
+  const at = save.cities[save.currentCity].savedAt || save.savedAt, away = at ? (Date.now() - at) / 1000 : 0, got = applyOffline(city, away); // Tính thời gian vắng mặt và phần vàng sinh ra trong lúc đó
   const msgs = []; if (city.refunded) msgs.push(city.refunded + ' công trình cũ không còn vừa chỗ (cỡ mới hoặc đè cao tốc) đã được hoàn đủ vàng'); // Báo công trình bị hoàn tiền khi đổi luật
   if (got > 0) msgs.push('Bạn vắng ' + Math.round(away / 60) + ' phút, các công trình đã sinh ' + got + ' vàng. Chạm vào nhà để nhận'); // Báo vàng sinh lúc offline
   if (msgs.length) ui.say(msgs.join('. '), 7000); ui.updateHud(city); // Hiện thông báo và số liệu mới
@@ -45,21 +55,21 @@ else { // Có save cũ
 
 function selectTool(id, locked) { // Khi bấm 1 nút công cụ
   if (locked) { ui.say(getDef(id).name + ' mở khoá ở cấp ' + getDef(id).unlockLevel); return; } // Nút chưa mở thì chỉ báo
-  tool = id; roadStart = null; world.hideMarker(); ui.renderToolbar(city, tool); // Đổi công cụ, huỷ điểm đầu đường đang chọn dở
+  tool = id; roadStart = null; world.hideMarker(); ui.renderToolbar(city, tool); sound.play('click'); // Đổi công cụ, huỷ điểm đầu đường đang chọn dở, kêu tách
   const hints = { look: 'Chạm công trình để nhận vàng và xem thông tin', road: 'Chạm ô đầu, rồi chạm ô cuối để làm đường', bulldoze: 'Chạm công trình để bán (được 50% vàng đã bỏ ra) hoặc chạm đường để xoá', land: 'Chạm mảnh đất xám sát đất của bạn để mua (giá ' + plotPrice(city) + ')' }; // Lời hướng dẫn cho từng công cụ
   ui.say(hints[id] || 'Chạm ô để đặt ' + getDef(id).name); // Hiện hướng dẫn
 } // Hết chọn công cụ
 
 function doUpgrade(b) { // Bấm nút nâng cấp trong bảng thông tin
   const err = upgrade(city, b); // Thử nâng
-  if (err) ui.say(err); else { effects.spawn('poof', groundOf(b), { scale: b.def.size }); effects.spawn('coins', world.topOf(b), { scale: 0.8 }); ui.say(b.def.name + ' lên Lv' + b.lv + '!'); } // Thành công thì hiện khói và đồng xu
+  if (err) { ui.say(err); sound.play('error'); } else { sound.play('upgrade'); effects.spawn('poof', groundOf(b), { scale: b.def.size }); effects.spawn('coins', world.topOf(b), { scale: 0.8 }); ui.say(b.def.name + ' lên Lv' + b.lv + '!'); } // Thành công thì hiện khói và đồng xu
   ui.showInfo(city, b); ui.updateHud(city); // Làm mới bảng và số liệu
 } // Hết nâng cấp
 
 function askSell(b) { // Hỏi lại trước khi bán công trình
   ui.confirm('Bán ' + b.def.name + (b.lv > 1 ? ' Lv' + b.lv : '') + ' được ' + sellValue(b) + ' vàng (cộng vàng đang chờ ' + Math.floor(b.stored) + ')?', () => { // Hỏi kèm số vàng nhận lại
     const r = removeAt(city, b.x, b.z); if (r.reason) { ui.say(r.reason); return; } // Bán, lỗi thì báo
-    const p = groundOf(b); stopFire(b); effects.setBadge(b.id, null); world.removeBuilding(b); effects.spawn('smoke', p, { scale: Math.min(b.def.size, 2) }); // Bỏ model, dấu báo, hiện khói bụi
+    const p = groundOf(b); stopFire(b); effects.setBadge(b.id, null); world.removeBuilding(b); sound.play('sell'); effects.spawn('smoke', p, { scale: Math.min(b.def.size, 2) }); // Bỏ model, dấu báo, hiện khói bụi
     ui.showInfo(city, null); ui.say('Đã bán ' + b.def.name + ': +' + (r.refund + r.collected) + ' vàng'); ui.updateHud(city); // Đóng bảng, báo số vàng
   }); // Hết hỏi
 } // Hết hỏi bán
@@ -77,10 +87,12 @@ function onTap(cx, cy) { // Khi người chơi chạm nhẹ 1 điểm trên màn
 } // Hết xử lý chạm
 
 function tapTile(x, z) { // Làm việc của công cụ hiện tại tại ô (x, z)
+  const tp = agents.thiefAt(); // Vị trí kẻ trộm (nếu đang có)
+  if (tp && city.thief) { const c = tileToWorld(x, z); if (Math.hypot(c.x - tp.x, c.z - tp.z) < 1.6) { const pos = tp.clone(), gold = catchThief(city); sound.play('catch'); effects.spawn('poof', pos); effects.spawn('coins', pos, { scale: 0.9 }); effects.setBadge('thief', null); agents.react('cheer'); ui.say('Bắt được trộm! +' + gold + ' vàng', 3500); ui.updateHud(city); return; } } // Chạm gần trộm (trong 1,5 ô) thì bắt được, không làm gì thêm
   const hit = buildingAt(city, x, z); // Công trình ở ô vừa chạm (nếu có)
   if (hit && city.fires.has(hit.id) && tool !== 'bulldoze') { // Chạm vào nhà đang cháy thì dập lửa trước (trừ khi đang dùng công cụ Xoá)
     const err = extinguish(city, hit); // Thử dập lửa
-    if (err) ui.say(err); else { stopFire(hit); effects.spawn('splash', groundOf(hit)); ui.say('Đã dập lửa ' + hit.def.name + ' (-' + DISASTER.extinguishCost + ' vàng)'); } // Báo kết quả, tắt ngọn lửa
+    if (err) ui.say(err); else { stopFire(hit); effects.spawn('splash', groundOf(hit)); ui.say('Đã dập lửa ' + hit.def.name + ' (-' + DISASTER.extinguishCost + ' vàng)'); sound.play('splash'); } // Báo kết quả, tắt ngọn lửa
     ui.updateHud(city); return; // Cập nhật số liệu, không làm gì thêm
   } // Hết phần dập lửa
   if (tool === 'look') { // Công cụ Xem
@@ -88,7 +100,7 @@ function tapTile(x, z) { // Làm việc của công cụ hiện tại tại ô (
     const b = buildingAt(city, x, z); // Có công trình ở đây không
     if (b) { // Chạm trúng công trình
       world.showHighlight(b.x, b.z, b.def.size, '#ffffff'); const got = collect(city, b); // Làm sáng cả công trình và nhận vàng đang chờ
-      if (got > 0) { effects.spawn('coins', world.topOf(b), { scale: 0.8 }); effects.setBadge(b.id, null); agents.react('cheer'); ui.say('+' + got + ' vàng từ ' + b.def.name); } // Có vàng thì đồng xu bay lên, người dân vui
+      if (got > 0) { sound.play('coin'); effects.spawn('coins', world.topOf(b), { scale: 0.8 }); effects.setBadge(b.id, null); agents.react('cheer'); ui.say('+' + got + ' vàng từ ' + b.def.name); } // Có vàng thì đồng xu bay lên, người dân vui
       ui.showInfo(city, b); // Mở bảng thông tin
     } else { ui.showInfo(city, null); ui.say('Ô (' + x + ', ' + z + ')' + (isHighway(x, z) ? ': cao tốc 6 làn' : city.roads.has(key(x, z)) ? (city.connected.has(key(x, z)) ? ': đường đã nối cao tốc' : ': đường CHƯA nối cao tốc') : isOwned(city, x, z) ? ': trống' : ': chưa mua đất')); } // Ô không có công trình: đóng bảng, báo trạng thái ô
   } else if (tool === 'road') { // Công cụ Đường
@@ -98,7 +110,7 @@ function tapTile(x, z) { // Làm việc của công cụ hiện tại tại ô (
     } else { // Đã có điểm đầu
       const r = placeRoadLine(city, roadStart.x, roadStart.z, x, z); // Làm đường từ điểm đầu tới ô này
       roadStart = null; world.hideMarker(); world.showHighlight(x, z, 1, r.reason ? '#ff595e' : '#8ac926'); // Xoá điểm đầu, ô sáng xanh nếu ổn, đỏ nếu bị dừng
-      if (r.added.length) onRoadsChanged(r.added); // Có ô mới thì vẽ lại
+      if (r.added.length) { onRoadsChanged(r.added); sound.play('road'); } else sound.play('error'); // Có ô mới thì vẽ lại và kêu, không thì kêu lỗi
       ui.say((r.added.length ? 'Đã làm ' + r.added.length + ' ô đường' : 'Không làm thêm ô nào') + (r.reason ? '. ' + r.reason : '')); // Báo kết quả
     } // Hết phần làm đường
   } else if (tool === 'bulldoze') { // Công cụ Xoá
@@ -111,16 +123,35 @@ function tapTile(x, z) { // Làm việc của công cụ hiện tại tại ô (
     const px = Math.floor((x - CAP_START) / PLOT), pz = Math.floor((z - CAP_START) / PLOT); // Mảnh đất chứa ô vừa chạm
     const reason = checkBuyPlot(city, px, pz); if (reason) { ui.say(reason); return; } // Không mua được thì báo lý do
     world.showHighlight(CAP_START + px * PLOT, CAP_START + pz * PLOT, PLOT, '#ffd60a'); // Làm sáng cả mảnh đất
-    ui.confirm('Mua mảnh đất 20x20 này với giá ' + plotPrice(city) + ' vàng?', () => { const err = buyPlot(city, px, pz); if (err) ui.say(err); else { world.rebuildPlots(city); effects.screen('confetti'); ui.say('Đã mua đất mới'); } }); // Hỏi lại rồi mới mua
+    ui.confirm('Mua mảnh đất 20x20 này với giá ' + plotPrice(city) + ' vàng?', () => { const err = buyPlot(city, px, pz); if (err) ui.say(err); else { world.rebuildPlots(city); effects.screen('confetti'); sound.play('levelUp'); ui.say('Đã mua đất mới'); } }); // Hỏi lại rồi mới mua
   } else { // Còn lại là công cụ đặt công trình
     const def = getDef(tool), s = footprintStart(def, x, z), reason = checkPlace(city, def, s.x, s.z); // Loại công trình, góc đặt, kiểm tra luật
     world.showHighlight(s.x, s.z, def.size, reason ? '#ff595e' : '#8ac926'); // Làm sáng vùng sẽ chiếm: đỏ nếu không được, xanh nếu được
-    if (reason) { ui.say(reason); return; } // Không được thì báo lý do
-    const r = placeBuilding(city, tool, s.x, s.z); world.addBuilding(r.building); effects.spawn('poof', groundOf(r.building), { scale: def.size }); // Đặt và vẽ công trình, hiện làn khói xây xong
+    if (reason) { ui.say(reason); sound.play('error'); return; } // Không được thì báo lý do và kêu lỗi
+    sound.play('build'); const r = placeBuilding(city, tool, s.x, s.z); world.addBuilding(r.building); effects.spawn('poof', groundOf(r.building), { scale: def.size }); // Đặt và vẽ công trình, hiện làn khói xây xong
     ui.say('Đã đặt ' + def.name + (!needsRoad(def) || hasRoad(city, r.building) ? '' : '. Cần đường nối ra cao tốc mới hoạt động')); // Báo kết quả, nhắc nối cao tốc
   } // Hết phân loại công cụ
   ui.updateHud(city); // Cập nhật số liệu ngay
 } // Hết xử lý ô
+
+function cityButton() { // Bấm nút thành phố 2 trong menu
+  if (save.cities.city2) { switchCity(save.currentCity === 'city1' ? 'city2' : 'city1'); return; } // Đã có thì chuyển qua lại
+  if (city.level < SECOND_CITY.level) { ui.say('Cần thành phố đạt cấp ' + SECOND_CITY.level + ' để mở Thành phố 2'); sound.play('error'); return; } // Chưa đủ cấp
+  if (city.money < SECOND_CITY.cost) { ui.say('Cần ' + SECOND_CITY.cost + ' vàng để mở Thành phố 2'); sound.play('error'); return; } // Thiếu vàng
+  ui.confirm('Trả ' + SECOND_CITY.cost + ' vàng để mở Thành phố 2? Mỗi thành phố có đất, nhà, vàng, cấp riêng.', () => { // Hỏi lại
+    city.money -= SECOND_CITY.cost; save.cities.city2 = newCityData('Thành phố 2'); sound.play('levelUp'); switchCity('city2'); // Trừ vàng, tạo thành phố mới, chuyển sang
+  }); // Hết hỏi
+} // Hết nút thành phố 2
+
+function switchCity(id) { // Chuyển sang thành phố khác
+  saveNow(); // Lưu thành phố đang chơi (kèm giờ lưu để nó vẫn sinh vàng khi vắng)
+  for (const f of fireFx.values()) f.stop(); fireFx.clear(); agents.reset(); effects.clearBadges(); ui.showInfo(city, null); // Dọn lửa, người xe, dấu báo, bảng thông tin
+  save.currentCity = id; const data = save.cities[id]; city = createCity(data); // Đổi thành phố và dựng nó
+  const got = applyOffline(city, data.savedAt ? (Date.now() - data.savedAt) / 1000 : 0); // Tính vàng sinh ra lúc vắng
+  world.rebuildAll(city); world.hideMarker(); roadStart = null; setStormLook(false); // Vẽ lại thế giới
+  controls.reset(startCenter().x - 0.5, startCenter().z - 0.5); ui.renderToolbar(city, tool); ui.updateHud(city); updateMenuText(); saveNow(); // Đưa camera về giữa, vẽ lại giao diện, lưu
+  ui.say('Đang ở ' + city.name + (got > 0 ? '. Trong lúc vắng sinh được ' + got + ' vàng' : ''), 4000); // Báo đã chuyển
+} // Hết chuyển thành phố
 
 function saveNow() { save.cities[save.currentCity] = toData(city); return writeSave(save); } // Lưu thành phố hiện tại vào save
 
@@ -140,20 +171,31 @@ document.addEventListener('visibilitychange', () => { // Rời đi hoặc quay l
 }); // Hết xử lý rời trang
 
 const SKY = new THREE.Color('#9fd3e8'), STORM_SKY = new THREE.Color('#5d6d7a'); // Màu trời thường và trời bão
-function setStormLook(on) { scene.background = on ? STORM_SKY : SKY; sun.intensity = on ? 0.6 : 2.0; sky.intensity = on ? 0.6 : 1.3; effects.setRain(on); } // Đổi trời tối, giảm nắng và ánh sáng nền, bật mưa khi bão
+const NIGHT_SKY = new THREE.Color('#14213d'); let dayTime = DAY_LENGTH * 0.8; // Màu trời đêm, giờ trong ngày (bắt đầu buổi sáng)
+function setStormLook(on) { effects.setRain(on); } // Bão thì bật mưa (màu trời và ánh sáng tính trong updateSky)
+function updateSky(dt) { // Ngày đêm: mỗi DAY_LENGTH giây trời sáng rồi tối 1 vòng
+  dayTime += dt; const light = 0.5 + 0.5 * Math.cos((dayTime % DAY_LENGTH) / DAY_LENGTH * Math.PI * 2); // Độ sáng 1 lúc trưa, 0 lúc nửa đêm
+  const night = Math.min(1, Math.max(0, (0.45 - light) / 0.35)), storm = city.storm > 0; // Độ tối 0..1 và có đang bão không
+  scene.background.copy(SKY).lerp(NIGHT_SKY, night); if (storm) scene.background.lerp(STORM_SKY, 0.7); // Màu trời: pha xanh ngày với xanh đêm, bão thì xám
+  sun.intensity = (storm ? 0.6 : 2.0) * (1 - 0.8 * night); sky.intensity = (storm ? 0.6 : 1.3) * (1 - 0.55 * night); // Nắng và ánh sáng nền giảm khi tối hoặc bão
+  setNight(Math.max(night, storm ? 0.5 : 0)); // Cửa sổ và đèn xe sáng lên khi tối (bão cũng hơi tối)
+} // Hết ngày đêm
 let shake = 0; // Thời gian còn rung màn hình (động đất)
 
 function handleEvent(ev) { // Xử lý sự kiện từ luật chơi
   if (ev.type === 'levelUp') { // Lên cấp
     const unlocked = BUILDINGS.filter((d) => d.unlockLevel === ev.level).map((d) => d.name).join(', '); // Tên công trình vừa mở khoá
-    effects.screen('levelUp'); agents.react('cheer'); ui.say('Lên cấp ' + ev.level + '!' + (unlocked ? ' Mở khoá: ' + unlocked : ''), 4000); ui.renderToolbar(city, tool); // Báo và vẽ lại nút
-  } else if (ev.type === 'mission') { effects.screen('questComplete'); agents.react('cheer'); ui.say('Xong nhiệm vụ: ' + ev.mission.text + '. Thưởng ' + ev.mission.reward + ' vàng!', 3500); } // Xong nhiệm vụ: hiệu ứng và thông báo
-  else if (ev.type === 'fire') { stopFire(ev.building); fireFx.set(ev.building.id, effects.spawn('fire', world.topOf(ev.building), { scale: Math.min(ev.building.def.size, 2) })); ui.say((ev.spread ? 'Lửa lan sang ' : 'CHÁY! ') + ev.building.def.name + '. Chạm vào để dập (' + DISASTER.extinguishCost + ' vàng)', 4500); } // Bắt đầu cháy
-  else if (ev.type === 'fireOut') { stopFire(ev.building); effects.spawn('splash', groundOf(ev.building)); ui.say('Trạm cứu hoả đã dập lửa ' + ev.building.def.name); } // Trạm cứu hoả dập xong
+    effects.screen('levelUp'); agents.react('cheer'); sound.play('levelUp'); updateMenuText(); ui.say('Lên cấp ' + ev.level + '!' + (unlocked ? ' Mở khoá: ' + unlocked : ''), 4000); ui.renderToolbar(city, tool); // Báo và vẽ lại nút
+  } else if (ev.type === 'mission') { effects.screen('questComplete'); agents.react('cheer'); sound.play('mission'); ui.say('Xong nhiệm vụ: ' + ev.mission.text + '. Thưởng ' + ev.mission.reward + ' vàng!', 3500); } // Xong nhiệm vụ: hiệu ứng và thông báo
+  else if (ev.type === 'fire') { sound.play('fire'); stopFire(ev.building); fireFx.set(ev.building.id, effects.spawn('fire', world.topOf(ev.building), { scale: Math.min(ev.building.def.size, 2) })); ui.say((ev.spread ? 'Lửa lan sang ' : 'CHÁY! ') + ev.building.def.name + '. Chạm vào để dập (' + DISASTER.extinguishCost + ' vàng)', 4500); } // Bắt đầu cháy
+  else if (ev.type === 'fireOut') { sound.play('splash'); stopFire(ev.building); effects.spawn('splash', groundOf(ev.building)); ui.say('Trạm cứu hoả đã dập lửa ' + ev.building.def.name); } // Trạm cứu hoả dập xong
   else if (ev.type === 'burned') { const p = groundOf(ev.building); stopFire(ev.building); world.removeBuilding(ev.building); effects.setBadge(ev.building.id, null); effects.spawn('burnDown', p); ui.say(ev.building.def.name + ' đã cháy sập!', 3500); } // Nhà cháy sập
   else if (ev.type === 'storm') { setStormLook(true); ui.say('BÃO! Điện và sản lượng vàng giảm trong ' + DISASTER.stormTime + ' giây', 4000); } // Bão tới
   else if (ev.type === 'stormEnd') { setStormLook(false); ui.say('Bão đã tan'); } // Bão tan
-  else if (ev.type === 'quake') { shake = 1.5; agents.react('quake'); onRoadsChanged(ev.roads); ev.roads.forEach((k) => { const [x, z] = k.split(',').map(Number); effects.spawn('quake', tileToWorld(x, z), { scale: 0.6 }); }); ui.say('ĐỘNG ĐẤT! ' + ev.roads.length + ' ô đường bị phá, hãy làm lại', 4000); } // Động đất: rung và vẽ lại đường
+  else if (ev.type === 'thief') { sound.play('thief'); ui.say('CÓ TRỘM! Kẻ đồ đen đang chạy trên đường. Chạm vào hắn trong ' + THIEF.escapeTime + ' giây để bắt', 5000); } // Trộm xuất hiện
+  else if (ev.type === 'thiefEscaped') { effects.setBadge('thief', null); sound.play('error'); ui.say('Trộm đã thoát' + (ev.lost ? ', mất ' + ev.lost + ' vàng' : ''), 3500); } // Trộm thoát
+  else if (ev.type === 'daily') { effects.screen('confetti'); sound.play('mission'); ui.say('Xong nhiệm vụ hằng ngày: ' + ev.task.text + '. Thưởng ' + ev.task.reward + ' vàng!', 3500); } // Xong nhiệm vụ hằng ngày
+  else if (ev.type === 'quake') { shake = 1.5; agents.react('quake'); sound.play('quake'); onRoadsChanged(ev.roads); ev.roads.forEach((k) => { const [x, z] = k.split(',').map(Number); effects.spawn('quake', tileToWorld(x, z), { scale: 0.6 }); }); ui.say('ĐỘNG ĐẤT! ' + ev.roads.length + ' ô đường bị phá, hãy làm lại', 4000); } // Động đất: rung và vẽ lại đường
 } // Hết xử lý sự kiện
 
 function updateBadges() { // Cập nhật dấu báo trên nóc từng công trình
@@ -171,15 +213,16 @@ function loop() { // Vòng lặp game, chạy khoảng 60 lần mỗi giây
   const dt = Math.min(clock.getDelta(), 0.1); // Số giây từ khung trước (tối đa 0,1 để không nhảy cóc khi máy lag)
   time += dt; // Cộng tổng thời gian
   for (const ev of tick(city, dt)) handleEvent(ev); // Chạy kinh tế, nhiệm vụ, thảm hoạ rồi xử lý các sự kiện
-  effects.update(dt); // Chạy các hiệu ứng pixel
-  if (city.storm > 0 && Math.random() < dt / 3 && city.buildings.size) { const all = [...city.buildings.values()], b = all[Math.floor(Math.random() * all.length)], p = groundOf(b); p.x += Math.random() * 6 - 3; p.z += Math.random() * 6 - 3; effects.spawn('lightning', p); } // Trong bão, khoảng 3 giây có 1 tia sét đánh xuống gần 1 công trình
+  effects.update(dt); updateSky(dt); // Chạy các hiệu ứng pixel, đổi màu trời theo giờ
+  const tp = agents.thiefAt(); if (tp && city.thief) effects.setBadge('thief', 'warn', { x: tp.x, y: tp.y + 0.55, z: tp.z }); // Dấu "!" đỏ bay theo đầu kẻ trộm
+  if (city.storm > 0 && Math.random() < dt / 3 && city.buildings.size) { const all = [...city.buildings.values()], b = all[Math.floor(Math.random() * all.length)], p = groundOf(b); p.x += Math.random() * 6 - 3; p.z += Math.random() * 6 - 3; effects.spawn('lightning', p); sound.play('thunder', 0.6); } // Trong bão, khoảng 3 giây có 1 tia sét đánh xuống gần 1 công trình
   if (shake > 0) { shake -= dt; controls.apply(); if (shake > 0) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.6)); } // Động đất: rung camera, hết rung thì đặt camera về chỗ cũ
   agents.update(city, dt); // Cho người đi, xe chạy
-  if ((hudTimer += dt) > 0.25) { hudTimer = 0; ui.updateHud(city); updateBadges(); if (ui.infoBuilding) ui.showInfo(city, city.buildings.has(ui.infoBuilding.id) ? ui.infoBuilding : null); } // 4 lần mỗi giây cập nhật số liệu, dấu báo và bảng thông tin
+  if ((hudTimer += dt) > 0.25) { hudTimer = 0; ui.updateHud(city); updateBadges(); tutor.check(); if (ui.infoBuilding) ui.showInfo(city, city.buildings.has(ui.infoBuilding.id) ? ui.infoBuilding : null); } // 4 lần mỗi giây cập nhật số liệu, dấu báo và bảng thông tin
   if ((saveTimer += dt) > 15) { saveTimer = 0; saveNow(); } // 15 giây tự lưu 1 lần
   renderer.render(scene, camera); // Vẽ cảnh
   requestAnimationFrame(loop); // Hẹn khung hình tiếp theo
 } // Hết vòng lặp
 loop(); // Bắt đầu chạy
 
-window.game = { effects, fireFx, get city() { return city; }, tapTile, selectTool, controls, agents, saveNow, disaster: (k) => { const ev = []; startDisaster(city, k, ev); ev.forEach(handleEvent); } }; // Mở cửa cho công cụ test tự động điều khiển game
+window.game = { setDay: (t) => { dayTime = t; }, save, sound, tutor, switchCity, effects, fireFx, get city() { return city; }, tapTile, selectTool, controls, agents, saveNow, disaster: (k) => { const ev = []; startDisaster(city, k, ev); ev.forEach(handleEvent); } }; // Mở cửa cho công cụ test tự động điều khiển game

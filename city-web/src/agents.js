@@ -1,7 +1,8 @@
 // Người đi bộ trên vỉa hè và xe chạy trên đường
-import { DIRS, key, parseKey, HWY_Z0, HWY_Z1, MAP_SIZE } from './state.js'; // Hướng, hàm khoá ô, vị trí cao tốc
+import { DIRS, key, parseKey, HWY_Z0, HWY_Z1, MAP_SIZE } from './state.js';
+import { THIEF } from './data/buildings.js'; // Tốc độ chạy của trộm // Hướng, hàm khoá ô, vị trí cao tốc
 import { tileToWorld } from './world.js'; // Đổi ô ra vị trí 3D
-import { makePerson, makeCar, PERSON_KINDS, CAR_KINDS, highwayLanes } from './models.js'; // Model người và xe, tâm các làn cao tốc
+import { makePerson, makeCar, makeThief, PERSON_KINDS, CAR_KINDS, highwayLanes } from './models.js'; // Model người và xe, tâm các làn cao tốc
 
 const MAX_PEOPLE = 40, MAX_CARS = 20, HWY_CARS = 30, HWY_SPAN = 80; // Giới hạn số người và xe để điện thoại chạy mượt, số xe trên cao tốc, xe cao tốc chạy vòng trong đoạn -90..90
 // Người và xe chỉ để trang trí, không ảnh hưởng luật chơi, nhưng phản ứng theo sự kiện: cháy thì người chạy tán loạn và xe dừng, bão thì ít người ra đường và xe chạy chậm, động đất thì mọi người đứng khựng, vui thì người nhảy lên
@@ -15,6 +16,7 @@ export function createAgents(scene) { // Tạo bộ quản lý người và xe
     mesh.position.set(-HWY_SPAN + Math.random() * HWY_SPAN * 2, 0.05, lanes[lane]); mesh.rotation.y = east ? 0 : Math.PI; scene.add(mesh); // Đặt ngẫu nhiên dọc làn, quay đầu theo chiều chạy
     hwy.push({ mesh, speed: (east ? 1 : -1) * (2.5 + (lane % 3) * 0.8 + Math.random() * 0.4) }); // Làn trong chạy nhanh hơn làn ngoài
   } // Hết tạo xe cao tốc
+  let thief = null; // Kẻ trộm đang chạy (nếu có)
   function react(kind) { if (kind === 'quake') freeze = 2.5; else if (kind === 'cheer') cheer = 2; } // Nhận sự kiện từ game: động đất thì khựng 2,5 giây, vui thì nhảy 2 giây
 
   const neighbors = (city, x, z) => DIRS.map(([dx, dz]) => [x + dx, z + dz]).filter(([a, b]) => city.roads.has(key(a, b))); // Các ô đường sát bên
@@ -69,11 +71,19 @@ export function createAgents(scene) { // Tạo bộ quản lý người và xe
     spawnTimer += dt; // Cộng thời gian
     if (spawnTimer > 0.4) { spawnTimer = 0; if (people.length < wantPeople) spawn(city, people, false); if (cars.length < wantCars) spawn(city, cars, true); } // Mỗi 0,4 giây thêm tối đa 1 người, 1 xe
     for (const a of people) step(city, a, dt, false); // Cho từng người đi
+    if (city.thief && !thief && city.connected.size) { // Luật vừa cho trộm xuất hiện mà chưa có model
+      const all = [...city.connected], [x, z] = parseKey(all[Math.floor(Math.random() * all.length)]); // Chọn 1 ô đường đã nối cao tốc
+      const mesh = makeThief(); mesh.scale.multiplyScalar(1.4); scene.add(mesh); // Trộm to hơn dân thường cho dễ chạm
+      thief = { mesh, fx: x, fz: z, tx: x, tz: z, t: 1, speed: THIEF.speed, lane: 0, phase: 0 }; // Chạy giữa đường
+    } // Hết tạo trộm
+    if (!city.thief && thief) { scene.remove(thief.mesh); thief = null; } // Trộm bị bắt hoặc đã thoát thì bỏ model
+    if (thief) { const f = freeze; freeze = 0; step(city, thief, dt, false); freeze = f; } // Trộm không sợ động đất, cứ chạy
     for (const a of cars) step(city, a, dt, true); // Cho từng xe chạy
     const hm = freeze > 0 ? 0 : city.storm > 0 ? 0.5 : 1; // Xe cao tốc dừng khi động đất, chậm lại khi bão
     for (const c of hwy) { c.mesh.position.x += c.speed * dt * hm; if (c.mesh.position.x > HWY_SPAN) c.mesh.position.x -= HWY_SPAN * 2; if (c.mesh.position.x < -HWY_SPAN) c.mesh.position.x += HWY_SPAN * 2; } // Chạy thẳng, ra khỏi đoạn thì vòng lại đầu kia
   } // Hết cập nhật
 
-  function reset() { while (people.length) remove(people); while (cars.length) remove(cars); } // Xoá hết (khi chơi ván mới)
-  return { update, reset, react, people, cars, hwy }; // Các hàm cho file khác dùng
+  function reset() { while (people.length) remove(people); while (cars.length) remove(cars); if (thief) { scene.remove(thief.mesh); thief = null; } } // Xoá hết (khi chơi ván mới)
+  const thiefAt = () => thief && thief.mesh.position; // Vị trí trộm trong thế giới 3D (null nếu không có)
+  return { update, reset, react, thiefAt, people, cars, hwy }; // Các hàm cho file khác dùng
 } // Hết bộ quản lý

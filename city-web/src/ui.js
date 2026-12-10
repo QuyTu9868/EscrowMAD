@@ -1,6 +1,6 @@
 // Giao diện trên màn hình: thanh tài nguyên, thanh công cụ, thông báo, hộp xác nhận
 import { BUILDINGS, ROAD_COST, CATEGORIES } from './data/buildings.js'; // Danh sách công trình, giá đường, các nhóm
-import { energyFactor, nextLevelPop, currentMission, missionProgress, totalRate, rateOf, capOf, hasRoad, needsRoad, maxPeople, energyOf, canUpgrade, upgradeCost, sellValue } from './state.js'; // Hệ số điện, cấp, nhiệm vụ, sản lượng, nâng cấp, bán
+import { energyFactor, nextLevelPop, currentMission, missionProgress, totalRate, rateOf, capOf, hasRoad, needsRoad, maxPeople, energyOf, canUpgrade, upgradeCost, sellValue, ensureDaily } from './state.js'; // Hệ số điện, cấp, nhiệm vụ, sản lượng, nâng cấp, bán
 import { UPGRADE } from './data/buildings.js'; // Cấp tối đa khi nâng cấp
 
 const $ = (id) => document.getElementById(id); // Viết tắt để tìm phần tử theo id
@@ -32,7 +32,9 @@ export function createUI(handlers) { // Tạo giao diện, handlers là các hà
     e.classList.toggle('warn', city.energyUsed > city.energyMade); // Thiếu điện thì tô đỏ
     const m = currentMission(city), box = $('mission'); // Nhiệm vụ hiện tại và ô hiển thị
     box.textContent = m ? 'Nhiệm vụ ' + (city.missionIndex + 1) + ': ' + m.text + ' (' + Math.min(missionProgress(city, m), m.target) + '/' + m.target + ') thưởng ' + m.reward : 'Đã xong mọi nhiệm vụ!'; // Ghi nhiệm vụ, tiến độ, phần thưởng
-    $('btn-disaster').textContent = 'Thảm hoạ: ' + (city.disastersOn ? 'Bật' : 'Tắt'); // Chữ trên nút bật tắt thảm hoạ
+    $('btn-disaster').textContent = 'Thảm hoạ, trộm: ' + (city.disastersOn ? 'Bật' : 'Tắt'); // Chữ trên nút bật tắt thảm hoạ và trộm
+    const d = ensureDaily(city), left = d.tasks.filter((t) => !t.done).length; $('btn-daily').textContent = 'Hằng ngày ' + (d.tasks.length - left) + '/' + d.tasks.length; $('btn-daily').classList.toggle('has', left > 0); // Nút hằng ngày: số đã xong, đổi màu nếu còn việc
+    if (!$('daily').hidden) renderDaily(city); // Bảng đang mở thì làm mới
     $('hud-level').textContent = 'Cấp ' + city.level + (next ? ' (' + city.population + '/' + next + ')' : ' (tối đa)'); // Cấp và tiến độ
   } // Hết cập nhật thanh tài nguyên
 
@@ -44,6 +46,17 @@ export function createUI(handlers) { // Tạo giao diện, handlers là các hà
   function confirm(text, onYes) { $('dialog-text').textContent = text; dialogYes = onYes; dialog.hidden = false; } // Hiện hộp hỏi Đồng ý / Huỷ
   $('dialog-yes').addEventListener('click', () => { dialog.hidden = true; if (dialogYes) dialogYes(); }); // Bấm Đồng ý thì làm việc đã hẹn
   $('dialog-no').addEventListener('click', () => { dialog.hidden = true; }); // Bấm Huỷ thì đóng hộp
+  function renderDaily(city) { // Vẽ bảng nhiệm vụ hằng ngày
+    const d = ensureDaily(city); // Bộ nhiệm vụ hôm nay
+    $('daily').innerHTML = '<b>Nhiệm vụ hôm nay</b> <small>(đổi mới mỗi ngày)</small>' + d.tasks.map((t) => '<div class="task' + (t.done ? ' done' : '') + '">' + (t.done ? 'Xong: ' : '') + t.text + ' (' + Math.min(t.count, t.target) + '/' + t.target + ') thưởng ' + t.reward + '<div class="bar"><i style="width:' + Math.min(100, t.count / t.target * 100) + '%"></i></div></div>').join(''); // Mỗi nhiệm vụ 1 dòng kèm thanh tiến độ
+  } // Hết vẽ bảng hằng ngày
+  const closeAll = () => { $('menu').hidden = true; $('daily').hidden = true; }; // Đóng menu và bảng hằng ngày
+  $('btn-menu').addEventListener('click', () => { const open = $('menu').hidden; closeAll(); $('menu').hidden = !open; }); // Bấm Menu: mở hoặc đóng
+  $('btn-daily').addEventListener('click', () => { const open = $('daily').hidden; closeAll(); if (open) { renderDaily(lastCity); $('daily').hidden = false; } }); // Bấm Hằng ngày: mở hoặc đóng
+  $('menu').addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') $('menu').hidden = true; }); // Bấm 1 nút trong menu thì đóng menu
+  $('btn-sound').addEventListener('click', handlers.onSound); // Nút bật tắt tiếng
+  $('btn-city').addEventListener('click', handlers.onCity); // Nút thành phố 2
+  $('btn-tutor').addEventListener('click', handlers.onTutor); // Nút xem lại hướng dẫn
   $('btn-save').addEventListener('click', handlers.onSave); // Nút Lưu
   $('btn-new').addEventListener('click', handlers.onNew); // Nút Ván mới
   $('btn-disaster').addEventListener('click', handlers.onDisasterToggle); // Nút bật tắt thảm hoạ
@@ -74,5 +87,7 @@ export function createUI(handlers) { // Tạo giao diện, handlers là các hà
   $('info-sell').addEventListener('click', () => infoB && handlers.onSell(infoB)); // Bấm bán
   $('info-close').addEventListener('click', () => { infoB = null; $('info').hidden = true; }); // Bấm đóng
 
-  return { renderToolbar, updateHud, say, confirm, showInfo, get infoBuilding() { return infoB; } }; // Các hàm cho file khác dùng
+  function openTabFor(id) { const d = BUILDINGS.find((b) => b.id === id); if (d && d.cat !== tab) { tab = d.cat; renderToolbar(lastCity, lastActive); } } // Mở tab chứa công trình id (dùng cho hướng dẫn)
+  const setText = (id, text) => { $(id).textContent = text; }; // Đổi chữ trên 1 nút
+  return { renderToolbar, updateHud, say, confirm, showInfo, setText, closeAll, openTabFor, get infoBuilding() { return infoB; } }; // Các hàm cho file khác dùng
 } // Hết tạo giao diện

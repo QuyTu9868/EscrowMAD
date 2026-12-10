@@ -3,6 +3,14 @@ import * as THREE from 'three'; // Thư viện vẽ 3D
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; // Hàm gộp nhiều khối thành 1 (có sẵn trong Three.js) để điện thoại vẽ nhanh hơn
 
 const bakedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); // 1 chất liệu dùng chung, màu lấy từ từng đỉnh của khối
+const nightUniform = { value: 0 }; // Độ tối của trời (0 ban ngày, 1 nửa đêm), dùng chung cho mọi model
+bakedMaterial.onBeforeCompile = (sh) => { // Sửa chương trình vẽ của chất liệu: ban đêm cửa kính và đèn xe sáng vàng
+  sh.uniforms.uNight = nightUniform; // Gắn độ tối vào chương trình vẽ
+  sh.vertexShader = 'attribute float glow;\nvarying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;'); // Mỗi đỉnh mang cờ "có sáng ban đêm không"
+  sh.fragmentShader = 'uniform float uNight;\nvarying float vGlow;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.82, 0.42), vGlow * uNight);\n#include <dithering_fragment>'); // Chỗ có cờ thì pha màu đèn vàng theo độ tối
+}; // Hết sửa chương trình vẽ
+export const setNight = (v) => { nightUniform.value = v; }; // Đặt độ tối (gọi từ vòng lặp game)
+const GLOWING = new Set(['#cfe8ff', '#fff3b0', '#bde0fe', '#fff3bf']); // Các màu sẽ sáng ban đêm: kính cửa sổ, đèn pha xe, kính xe, đèn sân vận động
 const geoCache = new Map(); // Kho lưu khối đã gộp, cùng loại thì dùng lại không dựng lại
 const matCache = new Map(); // Kho lưu chất liệu theo màu (dùng cho người, vì người cần cử động tay chân)
 
@@ -10,6 +18,7 @@ function paint(geo, color) { // Tô 1 màu cho cả khối bằng cách gán mà
   const c = new THREE.Color(color), n = geo.attributes.position.count, arr = new Float32Array(n * 3); // Đổi mã màu, đếm số đỉnh, tạo mảng chứa màu
   for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; } // Gán màu cho từng đỉnh
   geo.setAttribute('color', new THREE.BufferAttribute(arr, 3)); // Gắn mảng màu vào khối
+  geo.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n).fill(GLOWING.has(String(color).toLowerCase()) ? 1 : 0), 1)); // Cờ sáng ban đêm: 1 với kính và đèn, 0 với phần còn lại
   return geo; // Trả về khối đã tô
 } // Hết hàm tô màu
 
@@ -216,7 +225,8 @@ const PEOPLE = [ // 5 mẫu người dân
   { skin: '#c68642', shirt: '#ffd60a', pants: '#2a9d8f', hair: '#1b1b1b', style: 'short', scale: 0.75 }, // Mẫu 4: trẻ em, áo vàng, nhỏ hơn
   { skin: '#c68642', shirt: '#52b788', pants: '#212529', hair: '#1b1b1b', style: 'pony' }, // Mẫu 5: nữ, áo xanh lá, quần đen, tóc buộc
 ]; // Hết danh sách người
-export const PERSON_KINDS = PEOPLE.length; // Số mẫu người
+export const PERSON_KINDS = PEOPLE.length; // Số mẫu người (chỉ tính dân thường)
+const THIEF = PEOPLE.length; PEOPLE.push({ skin: '#e0ac69', shirt: '#212529', pants: '#343a40', hair: '#212529', style: 'short', thief: true }); // Mẫu kẻ trộm: đồ đen, đeo mặt nạ, vác bao tải (không nằm trong nhóm dân ngẫu nhiên)
 
 function mat(color) { // Lấy chất liệu theo màu, có lưu lại
   if (!matCache.has(color)) matCache.set(color, new THREE.MeshLambertMaterial({ color, flatShading: true })); // Chưa có thì tạo
@@ -237,6 +247,7 @@ export function makePerson(i) { // Tạo 1 người dân theo mẫu i, mặt nh�
   if (s.style === 'long') { add(0.088, 0.12, 0.018, s.hair, 0, 0.27, -0.045); add(0.012, 0.08, 0.07, s.hair, -0.046, 0.29, -0.005); add(0.012, 0.08, 0.07, s.hair, 0.046, 0.29, -0.005); } // Tóc dài: sau gáy và hai bên
   else add(0.088, 0.05, 0.015, s.hair, 0, 0.305, -0.044); // Tóc ngắn: phủ sau gáy
   if (s.style === 'pony') add(0.03, 0.08, 0.03, s.hair, 0, 0.27, -0.065); // Tóc buộc đuôi ngựa
+  if (s.thief) { add(0.09, 0.022, 0.088, '#111111', 0, 0.292, 0.002); add(0.016, 0.012, 0.004, '#ffffff', -0.018, 0.292, 0.046); add(0.016, 0.012, 0.004, '#ffffff', 0.018, 0.292, 0.046); add(0.12, 0.13, 0.1, '#c9a66b', 0, 0.22, -0.09); add(0.11, 0.012, 0.012, '#f8f9fa', 0, 0.2, 0.034); add(0.11, 0.012, 0.012, '#f8f9fa', 0, 0.16, 0.034); } // Trộm: băng che mắt đen có lỗ mắt trắng, bao tải sau lưng, áo sọc trắng
   g.scale.setScalar((s.scale || 1) * 1.3); // Phóng to chút cho dễ nhìn trên điện thoại, trẻ em nhỏ hơn
   g.userData = { legL, legR, armL, armR }; // Nhớ tay chân để làm động tác đi bộ
   return g; // Trả về người
@@ -273,3 +284,4 @@ export function makeHighway(z0, z1) { // Cao tốc 6 làn chạy ngang hết b�
   }); // Hết dựng cao tốc
 } // Hết hàm cao tốc
 export const highwayLanes = (z0, z1) => { const W = z1 - z0, mid = (z0 + z1) / 2, lane = (W / 2 - 0.15) / 3; return [0, 1, 2].map((i) => mid + 0.1 + lane * (i + 0.5)).concat([0, 1, 2].map((i) => mid - 0.1 - lane * (i + 0.5))); }; // Tâm 6 làn: 3 làn đầu phía Nam (xe chạy sang Đông), 3 làn sau phía Bắc (xe chạy sang Tây)
+export const makeThief = () => makePerson(THIEF); // Tạo kẻ trộm cho minigame Bắt trộm
