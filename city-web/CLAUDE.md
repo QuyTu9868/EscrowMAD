@@ -49,6 +49,7 @@ Mỗi checkpoint xong phải: chạy được trên điện thoại, có checkli
 - [ ] CP23 - Thành phố thứ hai.
 - [ ] CP24 - Minigame Bắt trộm.
 - [ ] CP25 - Biểu tượng giao diện: ảnh 3D từ model gốc cho tab/đường/đất/thành phố, emoji Fluent cho phần còn lại, ảnh 3D thu nhỏ cho nút công trình.
+- [ ] CP26 - Cảnh thành phố bằng Three.js: núi ở rìa, rừng trên đất chưa mua, sông có cầu cắt qua vùng chơi, hồ, hầm cao tốc.
 
 ## File tham chiếu
 - `GAME_DESIGN.md`: các quyết định thiết kế đã chốt, số liệu, style. Mở lại khi phân vân.

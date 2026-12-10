@@ -2,9 +2,10 @@
 import { DIRS, key, parseKey, HWY_Z0, HWY_Z1, MAP_SIZE } from './state.js';
 import { THIEF } from './data/buildings.js'; // Tốc độ chạy của trộm // Hướng, hàm khoá ô, vị trí cao tốc
 import { tileToWorld } from './world.js'; // Đổi ô ra vị trí 3D
+import { TUNNEL_X } from './scenery.js'; // Vị trí 2 cửa hầm cao tốc
 import { makePerson, makeCar, makeThief, PERSON_KINDS, CAR_KINDS, highwayLanes } from './models.js'; // Model người và xe, tâm các làn cao tốc
 
-const MAX_PEOPLE = 40, MAX_CARS = 20, HWY_CARS = 30, HWY_SPAN = 80; // Giới hạn số người và xe để điện thoại chạy mượt, số xe trên cao tốc, xe cao tốc chạy vòng trong đoạn -90..90
+const MAX_PEOPLE = 40, MAX_CARS = 20, HWY_CARS = 40, HWY_SPAN = TUNNEL_X; // Giới hạn số người và xe để điện thoại chạy mượt, số xe trên cao tốc, xe cao tốc chạy giữa 2 cửa hầm (vào hầm bên này thì ra hầm bên kia)
 // Người và xe chỉ để trang trí, không ảnh hưởng luật chơi, nhưng phản ứng theo sự kiện: cháy thì người chạy tán loạn và xe dừng, bão thì ít người ra đường và xe chạy chậm, động đất thì mọi người đứng khựng, vui thì người nhảy lên
 
 export function createAgents(scene) { // Tạo bộ quản lý người và xe

@@ -205,8 +205,8 @@ export const makeBuildingMesh = (def) => bake(def.id, () => { // Tạo model cho
   return BUILDERS[def.kind](def).map((g) => g.scale(k, v, k)); // Dựng các khối rồi phóng từng khối
 }); // Hết tạo model công trình
 
-export function makeRoadMesh(mask, ok = true) { // Tạo ô đường; mask cho biết nối về hướng nào (1 Bắc, 2 Đông, 4 Nam, 8 Tây), ok = đã nối cao tốc
-  return bake('road' + mask + (ok ? '' : 'x'), () => { // Mỗi kiểu nối chỉ dựng 1 lần
+export function makeRoadMesh(mask, ok = true, bridge = false) { // Tạo ô đường; mask cho biết nối về hướng nào (1 Bắc, 2 Đông, 4 Nam, 8 Tây), ok = đã nối cao tốc, bridge = ô cầu bắc qua sông
+  return bake('road' + mask + (ok ? '' : 'x') + (bridge ? 'b' : ''), () => { // Mỗi kiểu nối chỉ dựng 1 lần
     const A = ok ? '#55595f' : '#8a4b4b', L = '#f1f1f1', parts = [box(1, 0.025, 1, '#c9c9c9', 0, 0, 0), box(0.7, 0.04, 0.7, A, 0, 0, 0)]; // Vỉa hè xám nhạt và mặt nhựa ở giữa
     if (mask & 1) parts.push(box(0.7, 0.04, 0.15, A, 0, 0, -0.425), box(0.04, 0.045, 0.16, L, 0, 0, -0.33)); // Nối lên Bắc: kéo mặt nhựa tới mép và vạch kẻ
     if (mask & 2) parts.push(box(0.15, 0.04, 0.7, A, 0.425, 0, 0), box(0.16, 0.045, 0.04, L, 0.33, 0, 0)); // Nối sang Đông
@@ -214,6 +214,14 @@ export function makeRoadMesh(mask, ok = true) { // Tạo ô đường; mask cho 
     if (mask & 8) parts.push(box(0.15, 0.04, 0.7, A, -0.425, 0, 0), box(0.16, 0.045, 0.04, L, -0.33, 0, 0)); // Nối sang Tây
     if (mask === 5) parts.push(box(0.04, 0.045, 0.16, L, 0, 0, 0)); // Đường thẳng dọc thì thêm vạch giữa
     if (mask === 10) parts.push(box(0.16, 0.045, 0.04, L, 0, 0, 0)); // Đường thẳng ngang thì thêm vạch giữa
+    if (bridge) { // Ô cầu: thêm lan can ở các cạnh không nối đường và trụ cầu chìm xuống nước
+      parts.push(box(1, 0.03, 1, '#9c8f80', 0, -0.03, 0)); // Mặt cầu bằng đá nằm dưới mặt đường
+      if (!(mask & 1)) parts.push(box(1, 0.14, 0.05, '#e9ecef', 0, 0.02, -0.475)); // Lan can cạnh Bắc
+      if (!(mask & 2)) parts.push(box(0.05, 0.14, 1, '#e9ecef', 0.475, 0.02, 0)); // Lan can cạnh Đông
+      if (!(mask & 4)) parts.push(box(1, 0.14, 0.05, '#e9ecef', 0, 0.02, 0.475)); // Lan can cạnh Nam
+      if (!(mask & 8)) parts.push(box(0.05, 0.14, 1, '#e9ecef', -0.475, 0.02, 0)); // Lan can cạnh Tây
+      for (const [x, z] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) parts.push(box(0.08, 0.2, 0.08, '#ced4da', x, 0, z)); // 4 cột nhỏ ở 4 góc lan can
+    } // Hết phần cầu
     return parts; // Trả về các khối
   }); // Hết dựng đường
 } // Hết hàm đường

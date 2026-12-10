@@ -2,6 +2,7 @@
 
 export const START_MONEY = 1000; // Vàng lúc bắt đầu ván mới
 export const ROAD_COST = 10; // Giá 1 ô đường
+export const BRIDGE_COST = 40; // Giá 1 ô cầu (làm đường qua ô sông)
 export const PLOT_BASE_PRICE = 5000; // Giá mảnh đất 20x20 đầu tiên mua thêm. Mảnh sau đắt hơn theo bình phương: mảnh 2 giá 5000, mảnh 3 giá 20000, mảnh 4 giá 45000...
 export const GROW_EVERY = 3; // Cứ 3 giây mỗi nhà đã nối cao tốc thì thêm 1 dân (tới khi đầy)
 export const SELL_REFUND = 0.5; // Bán công trình được lại 50% tổng số vàng đã bỏ ra (giá mua + nâng cấp)

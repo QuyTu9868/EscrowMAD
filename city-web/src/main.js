@@ -1,19 +1,20 @@
 // File chính: tạo cảnh 3D, nối các phần (luật, vẽ, camera, người xe, giao diện, save) và chạy vòng lặp game
 import * as THREE from 'three'; // Thư viện vẽ 3D
-import { createCity, toData, tick, newCityData, isOwned, footprintStart, checkPlace, placeBuilding, placeRoadLine, removeAt, buildingAt, refreshFacing, hasRoad, needsRoad, getDef, checkBuyPlot, buyPlot, plotPrice, extinguish, startDisaster, collect, upgrade, sellValue, capOf, applyOffline, isHighway, catchThief, CAP_START, PLOT, key } from './state.js'; // Luật thành phố
+import { createCity, toData, tick, newCityData, isOwned, footprintStart, checkPlace, placeBuilding, placeRoadLine, removeAt, buildingAt, refreshFacing, hasRoad, needsRoad, getDef, checkBuyPlot, buyPlot, plotPrice, extinguish, startDisaster, collect, upgrade, sellValue, capOf, applyOffline, isHighway, isWater, catchThief, CAP_START, PLOT, key } from './state.js'; // Luật thành phố
 import { createWorld, worldToTile, tileToWorld } from './world.js'; // Phần vẽ thế giới
 import { createCameraControls } from './camera.js'; // Camera cảm ứng
 import { createAgents } from './agents.js'; // Người và xe
 import { createUI } from './ui.js'; // Giao diện
 import { loadSave, newSave, writeSave } from './save.js'; // Lưu và tải
 import { createEffects } from './effects.js'; // Hiệu ứng pixel art (pixelfx)
-import { BUILDINGS, DISASTER, SECOND_CITY, DAY_LENGTH, THIEF } from './data/buildings.js'; // Danh sách công trình, số liệu thảm hoạ, thành phố 2, ngày đêm, trộm
+import { BUILDINGS, DISASTER, SECOND_CITY, DAY_LENGTH, THIEF, BRIDGE_COST } from './data/buildings.js'; // Danh sách công trình, số liệu thảm hoạ, thành phố 2, ngày đêm, trộm, giá cầu
 import { createSound } from './sound.js'; // Âm thanh
 import { createTutorial, giftGold } from './tutorial.js'; // Hướng dẫn chơi lần đầu
 import { setNight } from './models.js'; // Bật đèn cửa sổ ban đêm
 
 const scene = new THREE.Scene(); // Sân khấu chứa mọi thứ
 scene.background = new THREE.Color('#9fd3e8'); // Màu trời xanh nhạt (đổi theo ngày đêm trong updateSky)
+scene.fog = new THREE.Fog('#9fd3e8', 200, 480); // Sương mù ở xa: núi xa mờ dần vào trời cho có chiều sâu
 const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 800); // Camera góc nhìn 40 độ, thấy từ 1 tới 800 đơn vị
 const renderer = new THREE.WebGLRenderer({ antialias: true }); // Máy vẽ dùng card đồ hoạ, làm mịn cạnh
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Nét tối đa gấp 2 để đỡ nóng máy
@@ -102,7 +103,7 @@ function tapTile(x, z) { // Làm việc của công cụ hiện tại tại ô (
       world.showHighlight(b.x, b.z, b.def.size, '#ffffff'); const got = collect(city, b); // Làm sáng cả công trình và nhận vàng đang chờ
       if (got > 0) { sound.play('coin'); effects.spawn('coins', world.topOf(b), { scale: 0.8 }); effects.setBadge(b.id, null); agents.react('cheer'); ui.say('+' + got + ' vàng từ ' + b.def.name); } // Có vàng thì đồng xu bay lên, người dân vui
       ui.showInfo(city, b); // Mở bảng thông tin
-    } else { ui.showInfo(city, null); ui.say('Ô (' + x + ', ' + z + ')' + (isHighway(x, z) ? ': cao tốc 6 làn' : city.roads.has(key(x, z)) ? (city.connected.has(key(x, z)) ? ': đường đã nối cao tốc' : ': đường CHƯA nối cao tốc') : isOwned(city, x, z) ? ': trống' : ': chưa mua đất')); } // Ô không có công trình: đóng bảng, báo trạng thái ô
+    } else { ui.showInfo(city, null); ui.say('Ô (' + x + ', ' + z + ')' + (isHighway(x, z) ? ': cao tốc 6 làn' : city.roads.has(key(x, z)) && isWater(x, z) ? ': cầu qua sông' + (city.connected.has(key(x, z)) ? '' : ' (CHƯA nối cao tốc)') : isWater(x, z) ? ': sông (làm đường qua đây sẽ thành cầu, ' + BRIDGE_COST + ' vàng/ô)' : city.roads.has(key(x, z)) ? (city.connected.has(key(x, z)) ? ': đường đã nối cao tốc' : ': đường CHƯA nối cao tốc') : isOwned(city, x, z) ? ': trống' : ': chưa mua đất')); } // Ô không có công trình: đóng bảng, báo trạng thái ô
   } else if (tool === 'road') { // Công cụ Đường
     if (!roadStart) { // Chưa có điểm đầu
       if (!isOwned(city, x, z)) { ui.say('Ô này chưa mua đất'); return; } // Không cho bắt đầu ở đất chưa mua
@@ -123,7 +124,7 @@ function tapTile(x, z) { // Làm việc của công cụ hiện tại tại ô (
     const px = Math.floor((x - CAP_START) / PLOT), pz = Math.floor((z - CAP_START) / PLOT); // Mảnh đất chứa ô vừa chạm
     const reason = checkBuyPlot(city, px, pz); if (reason) { ui.say(reason); return; } // Không mua được thì báo lý do
     world.showHighlight(CAP_START + px * PLOT, CAP_START + pz * PLOT, PLOT, '#ffd60a'); // Làm sáng cả mảnh đất
-    ui.confirm('Mua mảnh đất 20x20 này với giá ' + plotPrice(city) + ' vàng?', () => { const err = buyPlot(city, px, pz); if (err) ui.say(err); else { world.rebuildPlots(city); effects.screen('confetti'); sound.play('levelUp'); ui.say('Đã mua đất mới'); } }); // Hỏi lại rồi mới mua
+    ui.confirm('Mua mảnh đất 20x20 này với giá ' + plotPrice(city) + ' vàng?', () => { const err = buyPlot(city, px, pz); if (err) ui.say(err); else { world.rebuildPlots(city); for (let i = 0; i < 6; i++) effects.spawn('smoke', tileToWorld(CAP_START + px * PLOT + 3 + Math.random() * 14, CAP_START + pz * PLOT + 3 + Math.random() * 14), { scale: 2.5 }); effects.screen('confetti'); sound.play('levelUp'); ui.say('Đã mua đất mới'); } }); // Hỏi lại rồi mới mua
   } else { // Còn lại là công cụ đặt công trình
     const def = getDef(tool), s = footprintStart(def, x, z), reason = checkPlace(city, def, s.x, s.z); // Loại công trình, góc đặt, kiểm tra luật
     world.showHighlight(s.x, s.z, def.size, reason ? '#ff595e' : '#8ac926'); // Làm sáng vùng sẽ chiếm: đỏ nếu không được, xanh nếu được
@@ -176,7 +177,7 @@ function setStormLook(on) { effects.setRain(on); } // Bão thì bật mưa (màu
 function updateSky(dt) { // Ngày đêm: mỗi DAY_LENGTH giây trời sáng rồi tối 1 vòng
   dayTime += dt; const light = 0.5 + 0.5 * Math.cos((dayTime % DAY_LENGTH) / DAY_LENGTH * Math.PI * 2); // Độ sáng 1 lúc trưa, 0 lúc nửa đêm
   const night = Math.min(1, Math.max(0, (0.45 - light) / 0.35)), storm = city.storm > 0; // Độ tối 0..1 và có đang bão không
-  scene.background.copy(SKY).lerp(NIGHT_SKY, night); if (storm) scene.background.lerp(STORM_SKY, 0.7); // Màu trời: pha xanh ngày với xanh đêm, bão thì xám
+  scene.background.copy(SKY).lerp(NIGHT_SKY, night); if (storm) scene.background.lerp(STORM_SKY, 0.7); scene.fog.color.copy(scene.background); // Màu trời: pha xanh ngày với xanh đêm, bão thì xám; sương mù cùng màu trời
   sun.intensity = (storm ? 0.6 : 2.0) * (1 - 0.8 * night); sky.intensity = (storm ? 0.6 : 1.3) * (1 - 0.55 * night); // Nắng và ánh sáng nền giảm khi tối hoặc bão
   setNight(Math.max(night, storm ? 0.5 : 0)); // Cửa sổ và đèn xe sáng lên khi tối (bão cũng hơi tối)
 } // Hết ngày đêm
@@ -225,4 +226,4 @@ function loop() { // Vòng lặp game, chạy khoảng 60 lần mỗi giây
 } // Hết vòng lặp
 loop(); // Bắt đầu chạy
 
-window.game = { setDay: (t) => { dayTime = t; }, save, sound, tutor, switchCity, effects, fireFx, get city() { return city; }, tapTile, selectTool, controls, agents, saveNow, disaster: (k) => { const ev = []; startDisaster(city, k, ev); ev.forEach(handleEvent); } }; // Mở cửa cho công cụ test tự động điều khiển game
+window.game = { setDay: (t) => { dayTime = t; }, save, sound, tutor, switchCity, effects, fireFx, get city() { return city; }, tapTile, selectTool, controls, camera, agents, saveNow, disaster: (k) => { const ev = []; startDisaster(city, k, ev); ev.forEach(handleEvent); } }; // Mở cửa cho công cụ test tự động điều khiển game

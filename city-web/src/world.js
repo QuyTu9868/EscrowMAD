@@ -1,7 +1,8 @@
 // Phần vẽ thế giới: mặt đất, lưới ô, mảnh đất đã mua, đường, công trình, ô sáng (highlight)
 import * as THREE from 'three'; // Thư viện vẽ 3D
-import { MAP_SIZE, CAP_SIZE, CAP_START, PLOT, PLOTS_PER_SIDE, DIRS, HWY_Z0, HWY_Z1, key, parseKey, isHighway } from './state.js'; // Hằng số bản đồ và hàm khoá ô
+import { MAP_SIZE, CAP_SIZE, CAP_START, PLOT, PLOTS_PER_SIDE, DIRS, HWY_Z0, HWY_Z1, key, parseKey, isHighway, isWater } from './state.js'; // Hằng số bản đồ và hàm khoá ô
 import { makeBuildingMesh, makeRoadMesh, makeHighway } from './models.js'; // Hàm dựng model
+import { createScenery } from './scenery.js'; // Cảnh núi, sông hồ, rừng quanh thành phố
 
 const HALF = MAP_SIZE / 2; // Nửa bản đồ (250), dùng để đặt ô số 250 vào giữa thế giới 3D
 export const tileToWorld = (x, z) => new THREE.Vector3(x - HALF + 0.5, 0, z - HALF + 0.5); // Đổi toạ độ ô ra vị trí 3D (tâm ô)
@@ -18,9 +19,9 @@ function lineGeo(points) { // Tạo hình đường kẻ từ danh sách toạ �
 } // Hết hàm đường kẻ
 
 export function createWorld(scene) { // Tạo phần vẽ thế giới
-  scene.add(flatPlane(MAP_SIZE, '#b9c7a5', -0.03)); // Đất ngoài vùng chơi (màu nhạt)
+  const scenery = createScenery(scene); // Mặt đất có núi ở rìa, sông hồ, rừng cây, cửa hầm cao tốc
   const capCenter = CAP_START + CAP_SIZE / 2 - HALF; // Tâm vùng 100x100 trong thế giới 3D
-  const cap = flatPlane(CAP_SIZE, '#a3b689', -0.02); cap.position.x = cap.position.z = capCenter; scene.add(cap); // Đất có thể mua (màu xám xanh)
+  const cap = flatPlane(CAP_SIZE, '#74a055', -0.02); cap.position.x = cap.position.z = capCenter; scene.add(cap); // Nền rừng trên đất chưa mua (xanh sẫm)
   const plotLayer = new THREE.Group(), roadLayer = new THREE.Group(), buildingLayer = new THREE.Group(); // 3 lớp: đất, đường, công trình
   scene.add(plotLayer, roadLayer, buildingLayer); // Thêm vào sân khấu
   const highway = makeHighway(HWY_Z0 - HALF, HWY_Z1 + 1 - HALF); highway.position.x = CAP_START + CAP_SIZE / 2 - HALF; highway.position.y = 0.005; scene.add(highway); // Cao tốc 6 làn cố định, nằm ngay dưới mảnh đất đầu
@@ -35,6 +36,7 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
 
   function rebuildPlots(city) { // Vẽ lại các mảnh đất (sau khi mua thêm)
     plotLayer.clear(); // Xoá hình cũ
+    scenery.setOwned(city.plots); // Mảnh đã mua thì rừng biến mất, mảnh chưa mua thì có rừng
     for (let px = 0; px < PLOTS_PER_SIDE; px++) for (let pz = 0; pz < PLOTS_PER_SIDE; pz++) { // Duyệt 25 mảnh
       const cx = CAP_START + px * PLOT + h - HALF, cz = CAP_START + pz * PLOT + h - HALF; // Tâm mảnh trong thế giới 3D
       if (city.plots.has(key(px, pz))) { // Mảnh đã mua
@@ -63,7 +65,7 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
     for (const [k, m] of roadMeshes) if (m.userData.ok !== city.connected.has(k)) { roadLayer.remove(m); addRoad(city, k); } // Ô nào vừa nối hoặc vừa mất nối cao tốc thì vẽ lại màu
   } // Hết vẽ đường
   function addRoad(city, k) { // Dựng và đặt 1 ô đường
-    const [x, z] = parseKey(k), ok = city.connected.has(k), m = makeRoadMesh(roadMask(city, x, z), ok); // Đường chưa nối cao tốc có màu đỏ sẫm
+    const [x, z] = parseKey(k), ok = city.connected.has(k), m = makeRoadMesh(roadMask(city, x, z), ok, isWater(x, z)); // Đường chưa nối cao tốc có màu đỏ sẫm, ô trên sông thì thành cầu
     m.userData.ok = ok; m.position.copy(tileToWorld(x, z)); roadLayer.add(m); roadMeshes.set(k, m); // Nhớ trạng thái nối và đặt vào đúng ô
   } // Hết dựng 1 ô đường
 
@@ -108,5 +110,5 @@ export function createWorld(scene) { // Tạo phần vẽ thế giới
     return { minX: CAP_START + a * PLOT - HALF, maxX: CAP_START + (b + 1) * PLOT - HALF, minZ: CAP_START + c * PLOT - HALF, maxZ: CAP_START + (d + 1) * PLOT - HALF }; // Đổi ra toạ độ 3D
   } // Hết khung bao
 
-  return { topOf, rebuildPlots, refreshRoads, addBuilding, removeBuilding, setRotation, rebuildAll, showHighlight, showMarker, hideMarker, ownedBounds }; // Các hàm cho file khác dùng
+  return { scenery, topOf, rebuildPlots, refreshRoads, addBuilding, removeBuilding, setRotation, rebuildAll, showHighlight, showMarker, hideMarker, ownedBounds }; // Các hàm cho file khác dùng
 } // Hết tạo thế giới

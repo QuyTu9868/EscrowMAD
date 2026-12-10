@@ -3,7 +3,7 @@ import * as THREE from 'three'; // Thư viện vẽ 3D
 
 const PITCH = THREE.MathUtils.degToRad(52); // Góc nghiêng camera 52 độ so với mặt đất: nhìn chéo xuống, thấy được mặt tiền
 const YAW = THREE.MathUtils.degToRad(45); // Xoay camera 45 độ để nhìn chéo kiểu isometric
-const MIN_D = 6, MAX_D = 70; // Giới hạn zoom: gần nhất 6, xa nhất 70 đơn vị
+const MIN_D = 6, MAX_D = 150; // Giới hạn zoom: gần nhất 6, xa nhất 150 đơn vị (đủ xa để ngắm núi rừng quanh thành phố)
 const TAP_MOVE = 10, TAP_TIME = 600; // Chạm được tính là "chạm nhẹ" nếu di dưới 10 điểm ảnh và nhấc tay trong 0,6 giây
 
 export function createCameraControls(camera, dom, getBounds, onTap) { // Tạo bộ điều khiển camera

@@ -1,5 +1,5 @@
 // Luật của thành phố: dữ liệu, đặt và bán công trình, làm đường, cao tốc, sản xuất vàng, nâng cấp, mua đất. File này không vẽ gì
-import { BUILDINGS, ROAD_COST, PLOT_BASE_PRICE, START_MONEY, GROW_EVERY, SELL_REFUND, UPGRADE, LEVELS, MISSIONS, DISASTER, THIEF, DAILY } from './data/buildings.js'; // Lấy số liệu từ file dữ liệu
+import { BUILDINGS, ROAD_COST, BRIDGE_COST, PLOT_BASE_PRICE, START_MONEY, GROW_EVERY, SELL_REFUND, UPGRADE, LEVELS, MISSIONS, DISASTER, THIEF, DAILY } from './data/buildings.js'; // Lấy số liệu từ file dữ liệu
 
 export const MAP_SIZE = 500; // Bản đồ danh nghĩa 500x500 ô (chỉ lưu ô có đồ)
 export const CAP_SIZE = 100; // Vùng chơi được tối đa 100x100 ô
@@ -12,6 +12,10 @@ export const HWY_Z0 = 260, HWY_Z1 = 262; // Cao tốc 6 làn rộng 3 ô, nằm 
 export const key = (x, z) => x + ',' + z; // Đổi toạ độ ô thành chuỗi "x,z" để làm khoá tra cứu
 export const parseKey = (k) => k.split(',').map(Number); // Đổi chuỗi "x,z" ngược lại thành 2 số
 export const isHighway = (x, z) => z >= HWY_Z0 && z <= HWY_Z1; // Ô có nằm trên cao tốc không
+export const riverX = (z) => 227.5 + 4 * Math.sin(z / 9) + 2 * Math.sin(z / 23 + 1); // Tâm dòng sông (toạ độ ô theo chiều ngang) ở hàng z: sông chảy dọc từ Bắc xuống Nam, uốn lượn qua cột mảnh đất bên trái mảnh đầu
+export const RIVER_HALF = 2; // Ô có tâm cách tâm sông dưới 2 ô là ô nước (sông rộng khoảng 4 ô)
+export const isWater = (x, z) => !isHighway(x, z) && Math.abs(x + 0.5 - riverX(z + 0.5)) < RIVER_HALF; // Ô có nằm trên sông không (cao tốc bắc cầu qua sông nên không tính)
+const roadCost = (x, z) => isWater(x, z) ? BRIDGE_COST : ROAD_COST; // Giá làm 1 ô: trên sông là cầu, đắt hơn
 const DEFS = new Map(BUILDINGS.map((d) => [d.id, d])); // Bảng tra loại công trình theo id
 export const getDef = (id) => DEFS.get(id); // Hàm lấy thông tin 1 loại công trình theo id
 
@@ -54,6 +58,7 @@ function forEachTile(def, x0, z0, fn) { // Chạy hàm fn cho từng ô mà côn
 function tileProblem(city, x, z) { // Lý do 1 ô không xây được (null nếu được)
   if (isHighway(x, z)) return 'Không xây trên cao tốc'; // Ô cao tốc
   if (!isOwned(city, x, z)) return 'Có ô chưa mua đất'; // Ô chưa mua
+  if (isWater(x, z)) return 'Không xây nhà trên sông'; // Ô nước chỉ làm cầu được
   if (city.roads.has(key(x, z)) || city.tiles.has(key(x, z))) return 'Chỗ này đã có công trình'; // Ô đã có đường hoặc nhà
   return null; // Ô trống, xây được
 } // Hết hàm xét ô
@@ -102,7 +107,7 @@ export const sellValue = (b) => Math.floor(b.spent * SELL_REFUND); // Bán đư�
 export function removeAt(city, x, z) { // Bán hoặc xoá thứ đang ở 1 ô
   const k = key(x, z); // Khoá của ô
   if (isHighway(x, z)) return { reason: 'Không xoá được cao tốc' }; // Cao tốc là cố định
-  if (city.roads.has(k)) { city.roads.delete(k); city.money += Math.floor(ROAD_COST / 2); computeConnected(city); return { road: k }; } // Là đường thì xoá đường, hoàn nửa giá, tính lại kết nối
+  if (city.roads.has(k)) { city.roads.delete(k); city.money += Math.floor(roadCost(x, z) / 2); computeConnected(city); return { road: k }; } // Là đường thì xoá đường, hoàn nửa giá, tính lại kết nối
   const b = buildingAt(city, x, z); // Tìm công trình
   if (!b) return { reason: 'Ô này đang trống' }; // Không có gì để xoá
   const collected = collect(city, b); // Nhận nốt vàng đang chờ trước khi bán
@@ -127,8 +132,9 @@ export function placeRoadLine(city, x1, z1, x2, z2) { // Làm đường từ ô 
     if (city.roads.has(k) || isHighway(px, pz)) continue; // Đã có đường hoặc là cao tốc thì đi qua, không tốn vàng
     if (!isOwned(city, px, pz)) { reason = 'Đường đi vào đất chưa mua'; break; } // Gặp đất chưa mua thì dừng
     if (city.tiles.has(k)) { reason = 'Đường bị công trình chắn'; break; } // Gặp nhà thì dừng
-    if (city.money < ROAD_COST) { reason = 'Hết vàng làm đường'; break; } // Hết vàng thì dừng
-    city.money -= ROAD_COST; city.roads.add(k); added.push(k); // Trừ vàng, thêm đường, ghi lại ô mới
+    const cost = roadCost(px, pz); // Giá ô này: cầu hay đường thường
+    if (city.money < cost) { reason = 'Hết vàng làm đường'; break; } // Hết vàng thì dừng
+    city.money -= cost; city.roads.add(k); added.push(k); // Trừ vàng, thêm đường, ghi lại ô mới
   } // Hết duyệt ô
   computeConnected(city); // Tính lại đường nào nối cao tốc
   dailyAdd(city, 'roadCount', added.length); // Tính cho nhiệm vụ hằng ngày
