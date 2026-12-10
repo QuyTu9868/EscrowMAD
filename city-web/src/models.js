@@ -1,5 +1,6 @@
 // Dựng mọi model 3D bằng code: ghép các khối hộp, nón, trụ màu trơn (style low-poly phẳng)
 import * as THREE from 'three'; // Thư viện vẽ 3D
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; // Bộ đọc file model .glb vẽ bằng Blender (có sẵn trong Three.js)
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; // Hàm gộp nhiều khối thành 1 (có sẵn trong Three.js) để điện thoại vẽ nhanh hơn
 
 import { U, addSnow } from './look.js'; // Các giá trị dùng chung (độ tối, tuyết) và hàm thêm tuyết phủ
@@ -403,8 +404,12 @@ function mat(color) { // Lấy chất liệu theo màu, có lưu lại
   return matCache.get(color); // Trả về chất liệu
 } // Hết hàm chất liệu
 
+const personGlb = []; // Model người vẽ bằng Blender đã tải xong, theo thứ tự mẫu
+export const loadPeople = () => { const L = new GLTFLoader(); return Promise.all(PEOPLE.map((_, i) => L.loadAsync(`./models/person${i}.glb`).then((g) => { personGlb[i] = g.scene; }).catch(() => {}))); }; // Tải 6 file người, file nào lỗi thì bỏ qua (dùng người cũ)
+
 export function makePerson(i) { // Tạo 1 người dân theo mẫu i, mặt nhìn về +z
-  const s = PEOPLE[i], g = new THREE.Group(); // Lấy mẫu, tạo nhóm chứa các bộ phận
+  if (personGlb[i]) { const g = personGlb[i].clone(), f = (n) => g.getObjectByName(n); g.userData = { legL: f('legL'), legR: f('legR'), armL: f('armL'), armR: f('armR') }; return g; } // Có model Blender thì sao chép (dùng chung lưới và màu, không tốn thêm bộ nhớ), nhớ tay chân để vung
+  const s = PEOPLE[i], g = new THREE.Group(); // Chưa tải xong thì dựng người kiểu cũ bằng khối hộp
   const add = (w, h, d, color, x, y, z, parent = g) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color)); m.position.set(x, y, z); parent.add(m); return m; }; // Thêm 1 khối hộp (toạ độ là tâm khối)
   const limb = (w, h, color, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); add(w, h, w, color, 0, -h / 2, 0, p); g.add(p); return p; }; // Tay hoặc chân: có khớp ở đầu trên để vung được
   const legL = limb(0.045, 0.13, s.pants, -0.03, 0.13), legR = limb(0.045, 0.13, s.pants, 0.03, 0.13); // 2 chân, khớp ở hông

@@ -6,7 +6,7 @@ from kit import reset, box, cyl, ball, smooth, bake_and_export, PARTS, GLASS, GR
 from mathutils import Matrix  # (nạp sau bpy) Ma trận phóng to thu nhỏ
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'models')  # Thư mục xuất model
-SIZE = 0.85  # Thu cả người lại cho hợp với xe nhỏ mới (cao khoảng 0,16 ô)
+SIZE = 1.3  # Cỡ người: cao khoảng 0,24 ô (to hơn tỉ lệ thật 1 chút để nhìn rõ trên điện thoại)
 HIP, SHOULDER = 0.075, 0.122  # Độ cao khớp hông và khớp vai
 PEOPLE = [  # 5 mẫu dân thường và 1 kẻ trộm (cùng thứ tự với game)
     dict(skin='#f1c27d', shirt='#3a86ff', pants='#3d5a80', hair='#1b1b1b', shoe='#343a40', style='short'),  # Nam áo xanh quần jean
